@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, TextField, Typography } from '@mui/material';
+import DoneAllIcon from '@mui/icons-material/DoneAll';
 import { api } from 'app/configs/api/api';
 import { showMessage } from 'app/store/fuse/messageSlice';
 import ListagemAuditoria from '../ListagemAuditoria';
 import { CampoSelecao, CampoTexto } from '../campos';
 import { TabelaDiferencas } from './TabOrdens';
+import AprovarTodosDialog from './AprovarTodosDialog';
 import { formatDataHora, mensagemDeErro } from '../auditoriaUtils';
 
 const ROTULO_STATUS = { pendente: 'Pendente', aprovada: 'Aprovada', rejeitada: 'Rejeitada' };
@@ -26,6 +28,14 @@ export default function TabQuarentena({ inicial = {} }) {
   const [revisao, setRevisao] = useState(null); // { item, decisao }
   const [observacao, setObservacao] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [aprovandoTodos, setAprovandoTodos] = useState(false);
+  const [versao, setVersao] = useState(0);
+
+  const fecharAprovarTodos = (houveAprovacao) => {
+    setAprovandoTodos(false);
+    // Depois do lote a lista volta à primeira página (as páginas seguintes podem ter deixado de existir).
+    if (houveAprovacao) setVersao((v) => v + 1);
+  };
 
   const fechar = () => {
     setRevisao(null);
@@ -54,7 +64,15 @@ export default function TabQuarentena({ inicial = {} }) {
   return (
     <>
       <ListagemAuditoria
+        key={versao}
         endpoint="auditoria/quarentena"
+        extra={
+          filtros.status === 'pendente' && (
+            <Button variant="contained" color="success" startIcon={<DoneAllIcon />} onClick={() => setAprovandoTodos(true)}>
+              Aprovar todos
+            </Button>
+          )
+        }
         filtrosAplicados={filtros}
         onFiltrar={setFiltros}
         vazio="Nenhum item na quarentena."
@@ -107,6 +125,8 @@ export default function TabQuarentena({ inicial = {} }) {
           </Box>
         )}
       />
+
+      {aprovandoTodos && <AprovarTodosDialog bqId={filtros.bqId} onFechar={fecharAprovarTodos} />}
 
       <Dialog open={Boolean(revisao)} onClose={enviando ? undefined : fechar} fullWidth maxWidth="sm">
         <DialogTitle>{revisao?.decisao === 'aprovar' ? 'Aprovar alteração' : 'Rejeitar alteração'}</DialogTitle>
