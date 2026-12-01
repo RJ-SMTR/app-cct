@@ -216,15 +216,6 @@ const masterConfig = [
                 url: 'auditoria',
             },
             {
-                id: 'controle-remessa-erros-component',
-                auth: authRoles.masterTi,
-                title: 'Controle Remessa Erros',
-                translate: 'Controle Remessa Erros',
-                type: 'item',
-                icon: 'heroicons-outline:exclamation',
-                url: 'controle-remessa-erros',
-            },
-            {
                 id: 'permissao-usuarios-component',
                 auth: authRoles.masterTi,
                 title: 'Permissão de Usuários',
