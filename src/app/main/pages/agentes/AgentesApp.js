@@ -30,6 +30,7 @@ import { format, isValid, parseISO } from "date-fns";
 import ptBR from "date-fns/locale/pt-BR";
 import useAgentesDashboard from "./useAgentesDashboard";
 import PagamentoIndevidoCard from "./PagamentoIndevidoCard";
+import ExtratoGuardadorButton from "./ExtratoGuardadorButton";
 import useAgentePagamentoIndevido from "./useAgentePagamentoIndevido";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
@@ -1336,6 +1337,10 @@ function AgentesApp() {
               )}
             </div>
           ) : null}
+
+          <Box className="flex justify-end">
+            <ExtratoGuardadorButton userId={id} nome={dashboardOwnerName} />
+          </Box>
 
           <Box className="">
             {/* <SummaryCard
