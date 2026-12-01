@@ -224,6 +224,15 @@ const masterConfig = [
                 icon: 'heroicons-outline:exclamation',
                 url: 'controle-remessa-erros',
             },
+            {
+                id: 'permissao-usuarios-component',
+                auth: authRoles.masterTi,
+                title: 'Permissão de Usuários',
+                translate: 'Permissão de Usuários',
+                type: 'item',
+                icon: 'heroicons-outline:user-group',
+                url: 'permissao-usuarios',
+            },
         ],
     },
 ];
