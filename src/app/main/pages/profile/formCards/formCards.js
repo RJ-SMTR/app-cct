@@ -327,6 +327,7 @@ export function BankInfo({
   defaultEditable = false,
   submitButtonLabel = 'Salvar',
   useSecondaryButton = false,
+  headerExtra = null,
 }) {
   const [isEditable, setIsEditable] = useState(defaultEditable)
   const [selectedBankCode, setSelectedBankCode] = useState(user.bankCode ?? '');
@@ -507,6 +508,7 @@ export function BankInfo({
           <div className="flex items-center gap-16">
             <h1 className="font-semibold">Dados Bancários</h1>
             <ExtratoBancarioButton user={user} />
+            {headerExtra}
           </div>
         </header>
         <form name="Bank" noValidate className="flex flex-col justify-center w-full mt-32" onSubmit={handleSubmit(onSubmit)}>
