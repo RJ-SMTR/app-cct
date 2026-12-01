@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { useSelector } from 'react-redux';
 import { selectUser, setUser } from 'app/store/userSlice';
 import { BankInfo, PersonalInfo } from './forms/userForms';
+import EvolucaoPagamentos from './EvolucaoPagamentos';
 import { showMessage } from 'app/store/fuse/messageSlice';
 import { useDispatch } from 'react-redux';
 
@@ -112,15 +113,11 @@ function UserApp() {
     <Root
       header={
         <div className="flex flex-col">
-          <img
-            className="h-160 lg:h-320 object-cover w-full"
-            src="assets/images/pages/profile/cover.jpg"
-            alt="Profile Cover"
-          />
+          <EvolucaoPagamentos userId={id} />
 
           <div className="flex flex-col flex-0 lg:flex-row items-start max-w-[95%] w-full mx-auto md:justify-between">
             <div className='flex flex-col md:flex-row items-center'>
-              <div className="-mt-96 lg:-mt-88 rounded-full">
+              <div className="mt-16 rounded-full">
 
                 <motion.div initial={{ scale: 0 }} animate={{ scale: 1, transition: { delay: 0.1 } }}>
 
