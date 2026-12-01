@@ -215,6 +215,15 @@ const masterConfig = [
                 icon: 'heroicons-outline:shield-check',
                 url: 'auditoria',
             },
+            {
+                id: 'permissao-usuarios-component',
+                auth: authRoles.masterTi,
+                title: 'Permissão de Usuários',
+                translate: 'Permissão de Usuários',
+                type: 'item',
+                icon: 'heroicons-outline:user-group',
+                url: 'permissao-usuarios',
+            },
         ],
     },
 ];

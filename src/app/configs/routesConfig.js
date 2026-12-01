@@ -33,6 +33,7 @@ import OrdemPagamentoConfig from '../main/pages/ordemPagamento/OrdemPagamentoCon
 import PagamentoConfig from '../main/pages/pagamentos/PagamentoConfig';
 import DashboardPagamentosConfig from '../main/pages/dashboardPagamentos/DashboardPagamentosConfig';
 import AuditoriaConfig from '../main/pages/auditoria/AuditoriaConfig';
+import PermissaoUsuariosConfig from '../main/pages/permissaoUsuarios/PermissaoUsuariosConfig';
 
 function RootRedirect() {
   const user = useSelector(selectUser);
@@ -81,6 +82,7 @@ const routeConfigs = [
   PagamentoConfig,
   DashboardPagamentosConfig,
   AuditoriaConfig,
+  PermissaoUsuariosConfig,
 ];
 
 const routes = [
