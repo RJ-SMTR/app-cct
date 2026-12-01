@@ -21,6 +21,7 @@ import { showMessage } from 'app/store/fuse/messageSlice';
 import ListagemAuditoria from '../auditoria/ListagemAuditoria';
 import { CampoSelecao, CampoTexto } from '../auditoria/campos';
 import { mensagemDeErro } from '../auditoria/auditoriaUtils';
+import EditarCadastroDialog from './EditarCadastroDialog';
 import { ehOProprioUsuario, formatCpfCnpj, identificarUsuario, PERFIL_ADMIN_MASTER_TI } from './permissaoUtils';
 
 const authHeaders = () => ({ Authorization: `Bearer ${window.localStorage.getItem('jwt_access_token')}` });
@@ -33,6 +34,7 @@ export default function PermissaoUsuariosApp() {
   const [perfis, setPerfis] = useState([]);
   const [alteracao, setAlteracao] = useState(null); // { usuario, perfil }
   const [salvando, setSalvando] = useState(false);
+  const [edicao, setEdicao] = useState(null); // usuário da linha clicada
 
   useEffect(() => {
     let cancelado = false;
@@ -69,7 +71,7 @@ export default function PermissaoUsuariosApp() {
     const proprio = ehOProprioUsuario(usuario, logado);
     return (
       <Tooltip title={proprio ? 'Você não pode alterar a própria permissão' : ''}>
-        <span>
+        <span onClick={(e) => e.stopPropagation()}>
           <TextField
             select
             size="small"
@@ -99,7 +101,7 @@ export default function PermissaoUsuariosApp() {
         <Chip size="small" label="Acesso restrito" color="warning" variant="outlined" />
       </Box>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Todos os usuários do sistema. Escolha outra permissão na linha do usuário e confirme para alterar.
+        Todos os usuários do sistema. Clique em um usuário para editar o cadastro. Para trocar a permissão, escolha outra na linha e confirme.
       </Typography>
 
       <ListagemAuditoria
@@ -107,6 +109,7 @@ export default function PermissaoUsuariosApp() {
         filtrosAplicados={filtros}
         onFiltrar={setFiltros}
         vazio="Nenhum usuário encontrado."
+        aoClicarLinha={setEdicao}
         campos={(f, set, filtrar) => (
           <>
             <CampoTexto rotulo="Nome, CPF/CNPJ, código ou e-mail" valor={f.busca} onChange={(busca) => set({ busca })} onEnter={filtrar} largura={320} />
@@ -126,6 +129,16 @@ export default function PermissaoUsuariosApp() {
           { titulo: 'E-mail', render: (l) => l.email || '—' },
           { titulo: 'Permissão', render: seletorDePermissao },
         ]}
+      />
+
+      <EditarCadastroDialog
+        usuario={edicao}
+        logado={logado}
+        onClose={() => setEdicao(null)}
+        onSalvo={() => {
+          setEdicao(null);
+          setFiltros((atual) => ({ ...atual }));
+        }}
       />
 
       <Dialog open={Boolean(alteracao)} onClose={salvando ? undefined : () => setAlteracao(null)} fullWidth maxWidth="sm">

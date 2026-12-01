@@ -12,5 +12,35 @@ export const formatCpfCnpj = (valor) => {
 /** Como identificar o usuário na confirmação, mesmo sem nome cadastrado. */
 export const identificarUsuario = (usuario) => usuario?.nome || usuario?.email || `usuário ${usuario?.id}`;
 
+export const CAMPOS_CADASTRO = [
+  'nome',
+  'email',
+  'phone',
+  'cpfCnpj',
+  'permitCode',
+  'ativo',
+  'bloqueado',
+  'bankCode',
+  'bankAgency',
+  'bankAccount',
+  'bankAccountDigit',
+  'bankAccountType',
+];
+
+const normalizar = (valor) => (valor === undefined || valor === null ? '' : String(valor).trim());
+
+/** Só os campos que o usuário mudou na tela; texto vazio limpa o campo no servidor. */
+export const camposAlterados = (original, form) => {
+  const dif = {};
+  CAMPOS_CADASTRO.forEach((campo) => {
+    if (typeof form[campo] === 'boolean') {
+      if (form[campo] !== Boolean(original[campo])) dif[campo] = form[campo];
+    } else if (normalizar(form[campo]) !== normalizar(original[campo])) {
+      dif[campo] = normalizar(form[campo]);
+    }
+  });
+  return dif;
+};
+
 /** Ninguém altera a própria permissão. */
 export const ehOProprioUsuario = (usuario, logado) => Number(usuario?.id) === Number(logado?.id);
