@@ -78,6 +78,7 @@ export default function ListagemAuditoria({
   vazio = 'Nenhum registro encontrado.',
   extra,
   linhaExpandida,
+  aoClicarLinha,
 }) {
   const [rascunho, setRascunho] = useState(filtrosAplicados);
   const [aberta, setAberta] = useState(null);
@@ -141,8 +142,8 @@ export default function ListagemAuditoria({
                   <React.Fragment key={id}>
                     <TableRow
                       hover
-                      onClick={expandivel ? () => setAberta(aberta === id ? null : id) : undefined}
-                      sx={{ cursor: expandivel ? 'pointer' : 'default', opacity: carregando ? 0.6 : 1 }}
+                      onClick={expandivel ? () => setAberta(aberta === id ? null : id) : aoClicarLinha ? () => aoClicarLinha(linha) : undefined}
+                      sx={{ cursor: expandivel || aoClicarLinha ? 'pointer' : 'default', opacity: carregando ? 0.6 : 1 }}
                     >
                       {colunas.map((c) => (
                         <TableCell key={c.titulo} align={c.align} sx={c.nowrap === false ? undefined : { whiteSpace: 'nowrap' }}>
