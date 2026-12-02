@@ -7,6 +7,8 @@ import { resumirEvolucao, rotuloMes } from './evolucaoPagamentosUtils';
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const COR_PAGO = '#16a34a';
 const COR_A_PAGAR = '#f59e0b';
+const COR_PAGO_GRATUIDADE = '#86efac';
+const COR_A_PAGAR_GRATUIDADE = '#fde68a';
 
 function Indicador({ rotulo, valor, dica, cor }) {
   return (
@@ -57,9 +59,10 @@ export default function EvolucaoPagamentos({ userId, endpoint = "ordem-pagamento
   const resumo = useMemo(() => resumirEvolucao(serie), [serie]);
   const categorias = useMemo(() => (serie || []).map((m) => rotuloMes(m.mes)), [serie]);
 
+  const temGratuidade = resumo.totalGratuidade > 0;
   const opcoes = {
     chart: { type: 'bar', stacked: true, toolbar: { show: false }, fontFamily: 'inherit' },
-    colors: [COR_PAGO, COR_A_PAGAR],
+    colors: temGratuidade ? [COR_PAGO, COR_PAGO_GRATUIDADE, COR_A_PAGAR, COR_A_PAGAR_GRATUIDADE] : [COR_PAGO, COR_A_PAGAR],
     plotOptions: { bar: { columnWidth: '60%', borderRadius: 3 } },
     xaxis: { categories: categorias },
     yaxis: { min: 0, labels: { formatter: (v) => brl.format(v).replace(/ /g, ' ') } },
@@ -68,10 +71,19 @@ export default function EvolucaoPagamentos({ userId, endpoint = "ordem-pagamento
     legend: { position: 'top', horizontalAlign: 'left' },
     grid: { strokeDashArray: 4 },
   };
-  const series = [
-    { name: 'Pago', data: (serie || []).map((m) => m.pago) },
-    { name: 'A pagar', data: (serie || []).map((m) => m.aPagar) },
-  ];
+  const dif = (a, b) => Math.round((Number(a || 0) - Number(b || 0)) * 100) / 100;
+  const lista = serie || [];
+  const series = temGratuidade
+    ? [
+        { name: 'Pago', data: lista.map((m) => dif(m.pago, m.gratuidadePago)) },
+        { name: 'Pago (gratuidade)', data: lista.map((m) => Number(m.gratuidadePago || 0)) },
+        { name: 'A pagar', data: lista.map((m) => dif(m.aPagar, m.gratuidadeAPagar)) },
+        { name: 'A pagar (gratuidade)', data: lista.map((m) => Number(m.gratuidadeAPagar || 0)) },
+      ]
+    : [
+        { name: 'Pago', data: lista.map((m) => m.pago) },
+        { name: 'A pagar', data: lista.map((m) => m.aPagar) },
+      ];
 
   const variacao = resumo.variacao;
   const semDados = serie && serie.every((m) => m.ordens === 0);
@@ -105,6 +117,13 @@ export default function EvolucaoPagamentos({ userId, endpoint = "ordem-pagamento
             <Box className="flex flex-wrap rounded-8 border mb-8" sx={{ opacity: carregando ? 0.6 : 1 }}>
               <Indicador rotulo="Total pago" valor={brl.format(resumo.totalPago)} cor={COR_PAGO} />
               <Indicador rotulo="A pagar" valor={brl.format(resumo.totalAPagar)} cor={resumo.totalAPagar > 0 ? COR_A_PAGAR : undefined} dica="Ordens ainda não pagas" />
+              {temGratuidade ? (
+                <Indicador
+                  rotulo="Gratuidade"
+                  valor={brl.format(resumo.totalGratuidade)}
+                  dica={`${brl.format(resumo.gratuidadePago)} pago · ${brl.format(resumo.gratuidadeAPagar)} a pagar`}
+                />
+              ) : null}
               <Indicador rotulo="Média mensal" valor={brl.format(resumo.media)} dica="Meses com ordem" />
               <Indicador
                 rotulo="Melhor mês (pago)"
@@ -123,7 +142,14 @@ export default function EvolucaoPagamentos({ userId, endpoint = "ordem-pagamento
               </Typography>
             ) : (
               <Box sx={{ opacity: carregando ? 0.6 : 1 }}>
-                <Chart key={meses} options={opcoes} series={series} type="bar" height={260} />
+                <Chart key={`${meses}-${temGratuidade}`} options={opcoes} series={series} type="bar" height={260} />
+                {temGratuidade ? (
+                  <Typography variant="caption" color="text.secondary" className="block mt-4">
+                    Gratuidade: valor das gratuidades (CETT) do favorecido, pago em um agrupamento à parte do pagamento normal. Aparece em
+                    tom mais claro e já está somado em &quot;Pago&quot; e &quot;A pagar&quot; acima. A lista &quot;Valores recebidos&quot; desta
+                    página não exibe a gratuidade.
+                  </Typography>
+                ) : null}
               </Box>
             )}
           </>
