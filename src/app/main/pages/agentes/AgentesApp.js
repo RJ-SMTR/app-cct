@@ -31,6 +31,7 @@ import ptBR from "date-fns/locale/pt-BR";
 import useAgentesDashboard from "./useAgentesDashboard";
 import PagamentoIndevidoCard from "./PagamentoIndevidoCard";
 import ExtratoGuardadorButton from "./ExtratoGuardadorButton";
+import EvolucaoPagamentos from "../admin/UserAnalysis/EvolucaoPagamentos";
 import useAgentePagamentoIndevido from "./useAgentePagamentoIndevido";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
@@ -1262,6 +1263,7 @@ function AgentesApp() {
     <Root
       header={
         <div className="flex flex-col">
+          <EvolucaoPagamentos userId={id} endpoint="agentes/evolucao-mensal" />
           <div className="flex flex-col justify-center max-w-[95%] w-full mx-auto px-32 pt-40 pb-32 lg:min-h-[120px]">
             <div className="flex flex-col gap-12 my-16 md:flex-row md:items-start md:justify-between">
               <div className="flex flex-col items-start">

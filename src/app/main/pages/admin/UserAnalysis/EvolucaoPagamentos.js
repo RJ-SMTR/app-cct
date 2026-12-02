@@ -27,7 +27,7 @@ function Indicador({ rotulo, valor, dica, cor }) {
 }
 
 /** Dashboard individual do favorecido: evolução mês a mês do que já foi pago e do que está a pagar. */
-export default function EvolucaoPagamentos({ userId }) {
+export default function EvolucaoPagamentos({ userId, endpoint = "ordem-pagamento/evolucao-mensal" }) {
   const [meses, setMeses] = useState(12);
   const [dados, setDados] = useState(null);
   const [carregando, setCarregando] = useState(false);
@@ -40,7 +40,7 @@ export default function EvolucaoPagamentos({ userId }) {
     setErro(null);
     const token = window.localStorage.getItem('jwt_access_token');
     api
-      .get('ordem-pagamento/evolucao-mensal', { params: { userId, meses }, headers: { Authorization: `Bearer ${token}` } })
+      .get(endpoint, { params: { userId, meses }, headers: { Authorization: `Bearer ${token}` } })
       .then((res) => !cancelado && setDados(res.data))
       .catch(() => {
         if (cancelado) return;
@@ -51,7 +51,7 @@ export default function EvolucaoPagamentos({ userId }) {
     return () => {
       cancelado = true;
     };
-  }, [userId, meses]);
+  }, [userId, meses, endpoint]);
 
   const serie = dados?.serie;
   const resumo = useMemo(() => resumirEvolucao(serie), [serie]);
