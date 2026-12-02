@@ -113,7 +113,7 @@ function LancamentoRow({ lancamento: l }) {
 }
 
 /**
- * Botão "Extrato bancário": abre um diálogo para escolher o período e exibe tudo que foi creditado na
+ * Botão "Extrato": abre um diálogo para escolher o período e exibe tudo que foi creditado na
  * conta do favorecido (pagamentos efetivados), como um extrato. "Imprimir" gera o PDF (com a logo da prefeitura) e
  * abre a pré-visualização, de onde também é possível exportar para o Excel.
  */
@@ -238,7 +238,7 @@ function ExtratoBancarioButtonConteudo({ user, className }) {
         startIcon={<FuseSvgIcon size={18}>heroicons-outline:document-text</FuseSvgIcon>}
         onClick={() => setOpen(true)}
       >
-        Extrato bancário
+        Extrato
       </Button>
 
       <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="lg" scroll="paper">
