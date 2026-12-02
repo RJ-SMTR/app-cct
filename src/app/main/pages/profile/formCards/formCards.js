@@ -242,6 +242,9 @@ export function PersonalInfo({
           noValidate
           className="flex flex-col justify-center w-full mt-32"
           onSubmit={handleSubmit(onSubmit)}>
+          <div className='absolute right-24 top-24'>
+            {renderButton()}
+          </div>
           <Controller
             name="permitCode"
             control={control}
@@ -516,9 +519,6 @@ export function BankInfo({
           </div>
         </header>
         <form id={BANK_FORM_ID} name="Bank" noValidate className="flex flex-col justify-center w-full mt-32" onSubmit={handleSubmit(onSubmit)}>
-          <div className='absolute right-24 top-24'>
-            {renderButton()}
-          </div>
 
           <FormControl fullWidth>
             <Autocomplete

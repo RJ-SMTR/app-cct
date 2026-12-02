@@ -120,7 +120,7 @@ export default function ExtratoGuardadorButton({ userId, nome }) {
         startIcon={<FuseSvgIcon size={18}>heroicons-outline:document-text</FuseSvgIcon>}
         onClick={() => setAberto(true)}
       >
-        Extrato do guardador
+        Extrato
       </Button>
 
       <Dialog open={aberto} onClose={() => setAberto(false)} fullWidth maxWidth="lg" scroll="paper">

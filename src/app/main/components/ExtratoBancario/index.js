@@ -238,7 +238,7 @@ function ExtratoBancarioButtonConteudo({ user, className }) {
         startIcon={<FuseSvgIcon size={18}>heroicons-outline:document-text</FuseSvgIcon>}
         onClick={() => setOpen(true)}
       >
-        Extrato bancário
+        Extrato
       </Button>
 
       <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="lg" scroll="paper">
