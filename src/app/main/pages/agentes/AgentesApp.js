@@ -30,6 +30,7 @@ import { format, isValid, parseISO } from "date-fns";
 import ptBR from "date-fns/locale/pt-BR";
 import useAgentesDashboard from "./useAgentesDashboard";
 import PagamentoIndevidoCard from "./PagamentoIndevidoCard";
+import ExtratoGuardadorButton from "./ExtratoGuardadorButton";
 import useAgentePagamentoIndevido from "./useAgentePagamentoIndevido";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
@@ -480,7 +481,7 @@ function PendingReasonBadge({ status, pendingReason, duplicateOffset }) {
   );
 }
 
-function AgentBankInfo({ user }) {
+function AgentBankInfo({ user, headerExtra = null }) {
   const [bankCode, setBankCode] = useState();
   const [previousBank, setPreviousBank] = useState();
   const [bankRm, setBankRm] = useState(false);
@@ -534,6 +535,7 @@ function AgentBankInfo({ user }) {
     <Card className=" w-full md:mx-9 p-24 relative mt-24 md:mt-0">
       <header className="flex justify-between items-center">
         <h1 className="font-semibold">Dados Bancários</h1>
+        {headerExtra}
       </header>
       <form
         name="Bank"
@@ -1272,6 +1274,9 @@ function AgentesApp() {
     return <Navigate to={`/agentes/${user?.id}`} replace />;
   }
 
+  // Fica no cabeçalho de "Dados Bancários", como o extrato do permissionário.
+  const extratoGuardador = <ExtratoGuardadorButton userId={id} nome={dashboardOwnerName} />;
+
   return (
     <Root
       header={
@@ -1330,9 +1335,9 @@ function AgentesApp() {
                 allowAgentFieldEdit={canEditSelectedAgentFields}
               />
               {isOwnDashboard || canEditSelectedAgentFields ? (
-                <BankInfo user={agentDetails} />
+                <BankInfo user={agentDetails} headerExtra={extratoGuardador} />
               ) : (
-                <AgentBankInfo user={agentDetails} />
+                <AgentBankInfo user={agentDetails} headerExtra={extratoGuardador} />
               )}
             </div>
           ) : null}
