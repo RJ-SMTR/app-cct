@@ -17,7 +17,9 @@ export function resumirEvolucao(serie) {
   const meses = Array.isArray(serie) ? serie : [];
   const totalPago = meses.reduce((t, m) => t + centavos(m.pago), 0) / 100;
   const totalAPagar = meses.reduce((t, m) => t + centavos(m.aPagar), 0) / 100;
-  const comOrdem = meses.filter((m) => Number(m.ordens) > 0);
+  const gratuidadePago = meses.reduce((t, m) => t + centavos(m.gratuidadePago), 0) / 100;
+  const gratuidadeAPagar = meses.reduce((t, m) => t + centavos(m.gratuidadeAPagar), 0) / 100;
+  const comOrdem =meses.filter((m) => Number(m.ordens) > 0);
   const media = comOrdem.length ? Math.round(comOrdem.reduce((t, m) => t + centavos(m.total), 0) / comOrdem.length) / 100 : 0;
   const melhor = meses.reduce((acc, m) => (!acc || centavos(m.pago) > centavos(acc.pago) ? m : acc), null);
 
@@ -26,5 +28,5 @@ export function resumirEvolucao(serie) {
   const anterior = fechados[fechados.length - 2];
   const variacao = ultimo && anterior && centavos(anterior.total) > 0 ? ((centavos(ultimo.total) - centavos(anterior.total)) / centavos(anterior.total)) * 100 : null;
 
-  return { totalPago, totalAPagar, media, melhorMes: melhor && centavos(melhor.pago) > 0 ? melhor : null, variacao, mesVariacao: ultimo?.mes ?? null };
+  return { totalPago, totalAPagar, gratuidadePago, gratuidadeAPagar, totalGratuidade: (centavos(gratuidadePago) + centavos(gratuidadeAPagar)) / 100, media, melhorMes: melhor && centavos(melhor.pago) > 0 ? melhor : null, variacao, mesVariacao: ultimo?.mes ?? null };
 }
