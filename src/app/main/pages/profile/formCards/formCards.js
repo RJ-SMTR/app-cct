@@ -242,9 +242,6 @@ export function PersonalInfo({
           noValidate
           className="flex flex-col justify-center w-full mt-32"
           onSubmit={handleSubmit(onSubmit)}>
-          <div className='absolute right-24 top-24'>
-            {renderButton()}
-          </div>
           <Controller
             name="permitCode"
             control={control}
@@ -320,6 +317,9 @@ export function PersonalInfo({
 
 
 
+
+/** Liga o botão Editar/Salvar (no cabeçalho do card) ao formulário dos dados bancários. */
+const BANK_FORM_ID = 'bank-info-form';
 
 export function BankInfo({
   user,
@@ -445,12 +445,14 @@ export function BankInfo({
   }
 
   const renderActionButton = ({ label, onClick, type = 'button' }) => {
+    const form = type === 'submit' ? BANK_FORM_ID : undefined;
     if (useSecondaryButton) {
       return (
         <Button
           variant="contained"
           color="secondary"
           type={type}
+          form={form}
           onClick={onClick}
           size="small"
         >
@@ -462,6 +464,7 @@ export function BankInfo({
     return (
       <button
         type={type}
+        form={form}
         className='rounded p-3 uppercase text-white bg-[#0DB1E3] h-[27px] min-h-[27px] font-medium px-12'
         onClick={onClick}
       >
@@ -510,8 +513,9 @@ export function BankInfo({
             <ExtratoBancarioButton user={user} />
             {headerExtra}
           </div>
+          <div className="flex items-center">{renderButton()}</div>
         </header>
-        <form name="Bank" noValidate className="flex flex-col justify-center w-full mt-32" onSubmit={handleSubmit(onSubmit)}>
+        <form id={BANK_FORM_ID} name="Bank" noValidate className="flex flex-col justify-center w-full mt-32" onSubmit={handleSubmit(onSubmit)}>
           <div className='absolute right-24 top-24'>
             {renderButton()}
           </div>
