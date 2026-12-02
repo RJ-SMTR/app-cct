@@ -232,7 +232,7 @@ function canEditAgentByException(currentUser) {
     .toLowerCase();
 
   return (
-    (getUserRoleId(currentUser) === 1 || getUserRoleId(currentUser) === 0) &&
+    [0, 1, 7].includes(getUserRoleId(currentUser)) &&
     AGENT_PRIVILEGED_EDITOR_EMAILS.has(currentUserEmail)
   );
 }
