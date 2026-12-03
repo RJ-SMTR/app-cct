@@ -6,6 +6,8 @@ export default function PagamentoPermissionariosPendentesApp() {
     <PagamentoRemessaPage
       title="Pendentes - Permissionários"
       apiBasePath="/pagamentos/pendentes/permissionarios"
+      apiBasePathGratuidade="/pagamentos/pendentes-gratuidade"
+      permitirGratuidade
       nomeColuna="Modal"
       comBuscaPorNome
       permitirEdicaoValorBi

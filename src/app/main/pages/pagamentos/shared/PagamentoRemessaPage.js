@@ -106,6 +106,8 @@ export default function PagamentoRemessaPage({
   mostrarTotalPorGrupo = false,
   mostrarBotoesRapidosData = true,
   permitirGratuidade = false,
+  // Telas em que a gratuidade tem endpoints próprios: com o checkbox marcado, todas as ações usam este caminho.
+  apiBasePathGratuidade = null,
   permitirRenovarNsa = false,
   permitirDescontoIndevido = false,
   carregarPreparadosAoAbrir = false,
@@ -117,6 +119,8 @@ export default function PagamentoRemessaPage({
   const [descontarIndevido, setDescontarIndevido] = useState(false);
   const [valorIndevido, setValorIndevido] = useState(100);
   const [confirmGratuidadeOpen, setConfirmGratuidadeOpen] = useState(false);
+  const base = gratuidade && apiBasePathGratuidade ? apiBasePathGratuidade : apiBasePath;
+  const baseAnterior = useRef(base);
   const [isPreparing, setIsPreparing] = useState(false);
   const [rows, setRows] = useState([]);
   const [busca, setBusca] = useState('');
@@ -175,7 +179,7 @@ export default function PagamentoRemessaPage({
     if (!paginaNoServidor) return;
     setIsLoadingPage(true);
     api
-      .get(`${apiBasePath}/preparados`, {
+      .get(`${base}/preparados`, {
         headers: authHeaders(),
         params: { page: pageModel.page + 1, pageSize: pageModel.pageSize, busca: buscaDebounced || undefined },
       })
@@ -209,7 +213,7 @@ export default function PagamentoRemessaPage({
   useEffect(() => {
     if (!carregarPreparadosAoAbrir || paginaNoServidor) return;
     api
-      .get(`${apiBasePath}/preparados`, { headers: authHeaders() })
+      .get(`${base}/preparados`, { headers: authHeaders() })
       .then((response) => {
         if (!isMountedRef.current) return;
         const preparados = Array.isArray(response.data) ? response.data : [];
@@ -228,7 +232,7 @@ export default function PagamentoRemessaPage({
   useEffect(() => {
     if (!preparoAssincrono) return;
     api
-      .get(`${apiBasePath}/preparar/status`, { headers: authHeaders() })
+      .get(`${base}/preparar/status`, { headers: authHeaders() })
       .then((response) => {
         if (response.data?.preparando) {
           setIsPreparing(true);
@@ -238,6 +242,24 @@ export default function PagamentoRemessaPage({
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Ao marcar ou desmarcar a gratuidade, a lista e o arquivo na tela passam a ser os do outro modo.
+  useEffect(() => {
+    if (baseAnterior.current === base) return;
+    baseAnterior.current = base;
+    setRows([]);
+    setCnabPreview([]);
+    setBusca('');
+    api
+      .get(`${base}/preparados`, { headers: authHeaders() })
+      .then((response) => {
+        // Resposta atrasada de um modo que já não está na tela é descartada.
+        if (isMountedRef.current && baseAnterior.current === base) setRows(Array.isArray(response.data) ? response.data : []);
+      })
+      .catch(() => {
+        dispatch(showMessage({ message: 'Erro ao carregar os pagamentos preparados.' }));
+      });
+  }, [base, dispatch]);
 
   const carregarPreparados = () => {
     setCnabPreview([]);
@@ -257,7 +279,7 @@ export default function PagamentoRemessaPage({
     }
 
     api
-      .get(`${apiBasePath}/preparados`, { headers: authHeaders() })
+      .get(`${base}/preparados`, { headers: authHeaders() })
       .then((response) => {
         if (!isMountedRef.current) return;
         setRows(response.data ?? []);
@@ -277,7 +299,7 @@ export default function PagamentoRemessaPage({
 
   const consultarStatusPreparacao = () => {
     api
-      .get(`${apiBasePath}/preparar/status`, { headers: authHeaders() })
+      .get(`${base}/preparar/status`, { headers: authHeaders() })
       .then((response) => {
         if (!isMountedRef.current) return;
         const { preparando, erro } = response.data ?? {};
@@ -371,7 +393,7 @@ export default function PagamentoRemessaPage({
 
     if (preparoAssincrono) {
       api
-        .post(`${apiBasePath}/preparar`, payload, { headers: authHeaders() })
+        .post(`${base}/preparar`, payload, { headers: authHeaders() })
         .then(() => {
           agendarConsultaStatus();
         })
@@ -384,7 +406,7 @@ export default function PagamentoRemessaPage({
     }
 
     api
-      .post(`${apiBasePath}/preparar`, payload, { headers: authHeaders() })
+      .post(`${base}/preparar`, payload, { headers: authHeaders() })
       .then((response) => {
         setRows(response.data ?? []);
         setCnabPreview([]);
@@ -393,8 +415,8 @@ export default function PagamentoRemessaPage({
           dispatch(showMessage({ message: 'Nenhum pagamento preparado para o período informado.' }));
         }
       })
-      .catch(() => {
-        dispatch(showMessage({ message: 'Erro ao preparar os pagamentos.' }));
+      .catch((error) => {
+        dispatch(showMessage({ message: error?.response?.data?.error || 'Erro ao preparar os pagamentos.' }));
       })
       .finally(() => setIsPreparing(false));
   };
@@ -418,7 +440,7 @@ export default function PagamentoRemessaPage({
     setIsSavingEdit(true);
     api
       .patch(
-        `${apiBasePath}/valor-bi/${editDialog.row.detalheAId}`,
+        `${base}/valor-bi/${editDialog.row.detalheAId}`,
         { novoValor: novoValorNumber, senha: editDialog.senha },
         { headers: authHeaders() },
       )
@@ -445,7 +467,7 @@ export default function PagamentoRemessaPage({
   const openAuditDialog = (row) => {
     setAuditDialog({ row, entries: [], isLoading: true });
     api
-      .get(`${apiBasePath}/valor-bi/${row.detalheAId}/auditoria`, { headers: authHeaders() })
+      .get(`${base}/valor-bi/${row.detalheAId}/auditoria`, { headers: authHeaders() })
       .then((response) => {
         setAuditDialog({ row, entries: response.data ?? [], isLoading: false });
       })
@@ -458,7 +480,7 @@ export default function PagamentoRemessaPage({
   const openDetalhamentoDialog = (row) => {
     setDetalhamentoDialog({ row, entries: [], isLoading: true });
     api
-      .get(`${apiBasePath}/valor-bi/${row.detalheAId}/detalhamento`, { headers: authHeaders() })
+      .get(`${base}/valor-bi/${row.detalheAId}/detalhamento`, { headers: authHeaders() })
       .then((response) => {
         setDetalhamentoDialog({ row, entries: response.data ?? [], isLoading: false });
       })
@@ -471,7 +493,7 @@ export default function PagamentoRemessaPage({
   const handleLimparPreparo = () => {
     setIsLimpando(true);
     api
-      .delete(`${apiBasePath}/preparo`, { headers: authHeaders() })
+      .delete(`${base}/preparo`, { headers: authHeaders() })
       .then((response) => {
         setRows([]);
         setRemessaReaberta(false);
@@ -489,8 +511,8 @@ export default function PagamentoRemessaPage({
           }),
         );
       })
-      .catch(() => {
-        dispatch(showMessage({ message: 'Erro ao limpar o preparo.' }));
+      .catch((error) => {
+        dispatch(showMessage({ message: error?.response?.data?.error || 'Erro ao limpar o preparo.' }));
       })
       .finally(() => setIsLimpando(false));
   };
@@ -498,7 +520,7 @@ export default function PagamentoRemessaPage({
   const handleGerarRemessa = () => {
     setIsGerandoRemessa(true);
     api
-      .post(`${apiBasePath}/gerar-remessa`, {}, { headers: authHeaders() })
+      .post(`${base}/gerar-remessa`, {}, { headers: authHeaders() })
       .then((response) => {
         const arquivos = response.data ?? [];
         setCnabPreview(arquivos);
@@ -506,8 +528,8 @@ export default function PagamentoRemessaPage({
           dispatch(showMessage({ message: 'Nenhum arquivo de remessa foi gerado.' }));
         }
       })
-      .catch(() => {
-        dispatch(showMessage({ message: 'Erro ao gerar a remessa.' }));
+      .catch((error) => {
+        dispatch(showMessage({ message: error?.response?.data?.error || 'Erro ao gerar a remessa.' }));
       })
       .finally(() => setIsGerandoRemessa(false));
   };
@@ -522,7 +544,7 @@ export default function PagamentoRemessaPage({
 
     setIsRenovandoNsa(true);
     api
-      .post(`${apiBasePath}/renovar-nsa`, { nsa }, { headers: authHeaders() })
+      .post(`${base}/renovar-nsa`, { nsa }, { headers: authHeaders() })
       .then((response) => {
         const { nsaAnterior, nsaNovo } = response.data ?? {};
         setRenovarNsaDialog(null);
@@ -548,7 +570,7 @@ export default function PagamentoRemessaPage({
 
     setIsEnviando(true);
     api
-      .post(`${apiBasePath}/enviar-banco`, { senha: enviarBancoDialog.senha }, { headers: authHeaders() })
+      .post(`${base}/enviar-banco`, { senha: enviarBancoDialog.senha }, { headers: authHeaders() })
       .then((response) => {
         const { enviados } = response.data ?? {};
         setEnviarBancoDialog(null);
@@ -655,6 +677,7 @@ export default function PagamentoRemessaPage({
               control={
                 <Checkbox
                   checked={gratuidade}
+                  disabled={isPreparing || isGerandoRemessa || isLimpando || isEnviando}
                   onChange={(event) => {
                     if (event.target.checked) {
                       setConfirmGratuidadeOpen(true);
