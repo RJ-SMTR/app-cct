@@ -335,6 +335,8 @@ export function BankInfo({
   const [isEditable, setIsEditable] = useState(defaultEditable)
   const [selectedBankCode, setSelectedBankCode] = useState(user.bankCode ?? '');
   const { patchInfo, success } = useContext(AuthContext)
+  const dispatch = useDispatch()
+  const currentUser = useSelector(selectUser)
   const [bankOptions, setBankOptions] = useState([]);
   const [previousBank, setPreviousBank] = useState();
   const [saved, setSaved] = useState(false)
@@ -424,7 +426,12 @@ export function BankInfo({
           if (isValid) {
             setIsEditable(hideEditButton ? defaultEditable : false);
             setSaved(true);
-            success(response, "Seus dados foram salvos!");
+            // success() troca o usuário da sessão: só vale quando a pessoa edita o próprio cadastro.
+            if (String(currentUser?.id) === String(user?.id)) {
+              success(response, "Seus dados foram salvos!");
+            } else {
+              dispatch(showMessage({ message: "Seus dados foram salvos!" }));
+            }
           }
         })
         .catch((_errors) => {

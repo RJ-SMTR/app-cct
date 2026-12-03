@@ -43,6 +43,7 @@ import { showMessage } from "app/store/fuse/messageSlice";
 import JwtService from "src/app/auth/services/jwtService";
 import { isAdminUser } from "src/app/auth/utils/accessUtils";
 import { BankInfo, getUserCpf, PersonalInfo } from "../profile/formCards/formCards";
+import { canEditAgentByException } from "../profile/formCards/privilegedEditor";
 import { getBankDataDateInfo } from "../profile/formCards/bankDataDateInfo";
 import {
   buildMonthlyPaymentRowKey,
@@ -217,26 +218,6 @@ function getUserRoleId(user) {
 
 function isAgentUser(user) {
   return getUserRoleId(user) === 6;
-}
-
-const AGENT_PRIVILEGED_EDITOR_EMAILS = new Set([
-  "jessicasimas.smtr@gmail.com",
-  "felipe.ribeiro@prefeitura.rio",
-  'gabriel.guimaraes@prefeitura.rio',
-  'matthew.araujo@prefeitura.rio',
-  'williamfl2007@gmail.com',
-  'bernardo.marcos64@gmail.com'
-]);
-
-function canEditAgentByException(currentUser) {
-  const currentUserEmail = String(currentUser?.email || "")
-    .trim()
-    .toLowerCase();
-
-  return (
-    [0, 1, 7].includes(getUserRoleId(currentUser)) &&
-    AGENT_PRIVILEGED_EDITOR_EMAILS.has(currentUserEmail)
-  );
 }
 
 const statusBadgeSx = {
