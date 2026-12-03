@@ -493,7 +493,8 @@ export default function PagamentoRemessaPage({
   const handleLimparPreparo = () => {
     setIsLimpando(true);
     api
-      .delete(`${base}/preparo`, { headers: authHeaders() })
+      // Nas telas com um só caminho (Modais), o servidor precisa saber qual preparo desfazer.
+      .delete(`${base}/preparo`, { headers: authHeaders(), params: permitirGratuidade && !apiBasePathGratuidade ? { gratuidade } : undefined })
       .then((response) => {
         setRows([]);
         setRemessaReaberta(false);
@@ -1022,7 +1023,7 @@ export default function PagamentoRemessaPage({
         <DialogTitle>Limpar Preparo Atual</DialogTitle>
         <DialogContent>
           <Typography>
-            Tem certeza que deseja limpar o preparo atual? Isso vai desfazer o agrupamento de hoje, apagar os
+            Tem certeza que deseja limpar o preparo atual? Isso vai desfazer {gratuidade ? 'a gratuidade preparada e ainda não enviada' : 'o agrupamento de hoje'}, apagar os
             registros de remessa gerados (DetalheA/DetalheB) e devolver as ordens ao estado "não agrupada" — elas
             poderão ser preparadas novamente depois.
           </Typography>
