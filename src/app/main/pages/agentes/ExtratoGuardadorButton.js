@@ -60,7 +60,7 @@ async function baixarExcel(extrato, nome) {
 }
 
 /**
- * Botão "Extrato do guardador": tudo que foi pago ao guardador no período e o que foi debitado por pagamento indevido,
+ * Botão "Extrato": tudo que foi pago ao guardador no período e o que foi debitado por pagamento indevido,
  * com o saldo acumulado (o saldo termina no valor que realmente foi pago).
  */
 export default function ExtratoGuardadorButton({ userId, nome }) {
