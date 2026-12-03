@@ -1,4 +1,4 @@
-// Quem pode editar o cadastro (inclusive os dados bancários) de guardadores e permissionários.
+// Quem pode editar os dados cadastrais de guardadores (código, nome, e-mail, telefone). Os dados bancários são liberados a todo administrador.
 const AGENT_PRIVILEGED_EDITOR_EMAILS = new Set([
   "jessicasimas.smtr@gmail.com",
   "felipe.ribeiro@prefeitura.rio",
