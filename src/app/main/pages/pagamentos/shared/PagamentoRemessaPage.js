@@ -121,6 +121,8 @@ export default function PagamentoRemessaPage({
   const [confirmGratuidadeOpen, setConfirmGratuidadeOpen] = useState(false);
   const base = gratuidade && apiBasePathGratuidade ? apiBasePathGratuidade : apiBasePath;
   const baseAnterior = useRef(base);
+  // A gratuidade com caminho próprio também prepara em segundo plano (um período grande leva minutos).
+  const assincrono = preparoAssincrono || base === apiBasePathGratuidade;
   const [isPreparing, setIsPreparing] = useState(false);
   const [rows, setRows] = useState([]);
   const [busca, setBusca] = useState('');
@@ -250,6 +252,17 @@ export default function PagamentoRemessaPage({
     setRows([]);
     setCnabPreview([]);
     setBusca('');
+    if (base === apiBasePathGratuidade) {
+      api
+        .get(`${base}/preparar/status`, { headers: authHeaders() })
+        .then((response) => {
+          if (isMountedRef.current && response.data?.preparando) {
+            setIsPreparing(true);
+            agendarConsultaStatus();
+          }
+        })
+        .catch(() => {});
+    }
     api
       .get(`${base}/preparados`, { headers: authHeaders() })
       .then((response) => {
@@ -391,7 +404,7 @@ export default function PagamentoRemessaPage({
 
     setIsPreparing(true);
 
-    if (preparoAssincrono) {
+    if (assincrono) {
       api
         .post(`${base}/preparar`, payload, { headers: authHeaders() })
         .then(() => {
@@ -769,11 +782,11 @@ export default function PagamentoRemessaPage({
         {isPreparing && (
           <Box className="flex items-center gap-16 mt-16 flex-wrap">
             <Typography className="text-13 text-grey-600">
-              {preparoAssincrono
+              {assincrono
                 ? 'Preparação em andamento no servidor — a tela consulta o status automaticamente a cada alguns segundos e é atualizada assim que terminar. Você pode acompanhar sem travar a navegação.'
                 : 'Agrupando e preparando as ordens de pagamento... Isso pode levar alguns minutos quando há um grande volume de ordens.'}
             </Typography>
-            {preparoAssincrono && (
+            {assincrono && (
               <Button size="small" variant="outlined" startIcon={<RefreshIcon />} onClick={handleAtualizarDuranteProparo}>
                 Atualizar
               </Button>
@@ -1111,7 +1124,7 @@ export default function PagamentoRemessaPage({
       )}
 
       <Backdrop
-        open={isPreparing && !preparoAssincrono}
+        open={isPreparing && !assincrono}
         sx={{ color: '#fff', zIndex: (theme) => theme.zIndex.drawer + 1, flexDirection: 'column', gap: 2 }}
       >
         <CircularProgress color="inherit" />
