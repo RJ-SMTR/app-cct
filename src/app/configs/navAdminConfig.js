@@ -86,6 +86,40 @@ const navAdminConfig = [
 
     },
     {
+        id: 'Financeiro',
+        title: 'Financeiro',
+        subtitle: '',
+        type: 'collapse',
+        icon: 'heroicons-outline:currency-dollar',
+        children: [
+            {
+                id: 'ordem-pagamento-component',
+                title: 'Ordens de Pagamento',
+                translate: 'Ordens de Pagamento',
+                type: 'collapse',
+                icon: 'heroicons-outline:credit-card',
+                children: [
+                    {
+                        id: 'ordem-pagamento-permissionario-component',
+                        title: 'Permissionário',
+                        translate: 'Permissionário',
+                        type: 'item',
+                        icon: 'material-symbols-outlined:airport_shuttle',
+                        url: 'ordem-pagamento/permissionario',
+                    },
+                    {
+                        id: 'ordem-pagamento-guardador-component',
+                        title: 'Guardador',
+                        translate: 'Guardador',
+                        type: 'item',
+                        icon: 'material-symbols-outlined:parking_sign',
+                        url: 'ordem-pagamento/guardador',
+                    },
+                ],
+            },
+        ],
+    },
+    {
         id: 'Configuracoes',
         title: 'Configurações',
         subtitle: '',
