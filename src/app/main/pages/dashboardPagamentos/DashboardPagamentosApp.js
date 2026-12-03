@@ -27,6 +27,8 @@ import { showMessage } from 'app/store/fuse/messageSlice';
 import PeriodDatePicker, { periodRequiredRules } from 'app/shared-components/PeriodDatePicker';
 import GraficosRotativo from './GraficosRotativo';
 import useAbatimentosDuplicidade from './useAbatimentosDuplicidade';
+import ProximoPagamento from './ProximoPagamento';
+import { MODO_HISTORICO, MODO_PROXIMO, modoDaUrl } from './proximoPagamentoUtils';
 import {
   COR_SITUACAO,
   ROTULO_SITUACAO,
@@ -280,7 +282,8 @@ function QuadroConta({ conta, metrica, periodo, onAbrirDetalhe, abatimentos }) {
   );
 }
 
-export default function DashboardPagamentosApp() {
+/** Modo "Histórico": pagamentos com vencimento no período, por conta. */
+function HistoricoPagamentos() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -380,5 +383,31 @@ export default function DashboardPagamentosApp() {
           />
         ))}
     </Box>
+  );
+}
+
+/** Dashboard de Pagamentos: "Histórico" (período) e "Próximo pagamento" (quanto cada conta precisa ter). */
+export default function DashboardPagamentosApp() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const modo = modoDaUrl(searchParams);
+  // Trocar de modo limpa os filtros do outro modo; cada modo grava os seus na URL.
+  const mudarModo = (_e, novo) => setSearchParams(novo === MODO_PROXIMO ? { modo: MODO_PROXIMO } : {});
+
+  return (
+    <>
+      <Box className="px-24 pt-24">
+        <Tabs value={modo} onChange={mudarModo} aria-label="Modo do dashboard de pagamentos">
+          <Tab value={MODO_HISTORICO} label="Histórico" />
+          <Tab value={MODO_PROXIMO} label="Próximo pagamento" />
+        </Tabs>
+      </Box>
+      {modo === MODO_PROXIMO ? (
+        <Box className="p-24 pt-10" sx={{ '& > .MuiCard-root:first-of-type': { mt: 4 } }}>
+          <ProximoPagamento />
+        </Box>
+      ) : (
+        <HistoricoPagamentos />
+      )}
+    </>
   );
 }
