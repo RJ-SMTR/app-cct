@@ -188,6 +188,15 @@ const masterConfig = [
                 icon: 'material-symbols-outlined:parking_sign',
                 url: 'pagamentos/pendentes/guardadores',
             },
+            {
+                id: 'pagamentos-pendentes-unico-component',
+                auth: authRoles.masterTi,
+                title: 'Pendência pagamento único',
+                translate: 'Pendência pagamento único',
+                type: 'item',
+                icon: 'heroicons-outline:cash',
+                url: 'pagamentos/pendentes/unico',
+            },
         ],
     },
     // 5. ADMINISTRAÇÃO DO SISTEMA - configuração, acesso e rastreabilidade
