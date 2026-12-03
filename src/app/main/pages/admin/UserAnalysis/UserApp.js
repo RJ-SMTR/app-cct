@@ -8,7 +8,7 @@ import { selectUser, setUser } from 'app/store/userSlice';
 import { BankInfo, PersonalInfo } from './forms/userForms';
 import EvolucaoPagamentos from './EvolucaoPagamentos';
 import { BankInfo as EditableBankInfo } from '../../profile/formCards/formCards';
-import { canEditAgentByException } from '../../profile/formCards/privilegedEditor';
+import { isAdminUser } from 'src/app/auth/utils/accessUtils';
 import { showMessage } from 'app/store/fuse/messageSlice';
 import { useDispatch } from 'react-redux';
 
@@ -55,7 +55,8 @@ function formatDateTimeLabel(dateTime, dateFormat = 'dd/MM/yyyy HH:mm') {
 
 function UserApp() {
   const [user, setUser] = useState()
-  const canEditBank = canEditAgentByException(useSelector(selectUser))
+  // Dados bancários de terceiros: qualquer administrador (a API aplica a mesma regra).
+  const canEditBank = isAdminUser(useSelector(selectUser))
   let { id } = useParams()
   const valorAcumulado = useSelector(state => state.extract.valorAcumuladoLabel);
   const paidValue = useSelector(state => state.extract.valorPagoLabel);

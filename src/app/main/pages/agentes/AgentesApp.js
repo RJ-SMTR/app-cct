@@ -1317,7 +1317,7 @@ function AgentesApp() {
                 onUserUpdated={handlePersonalInfoUpdated}
                 allowAgentFieldEdit={canEditSelectedAgentFields}
               />
-              {isOwnDashboard || canEditSelectedAgentFields ? (
+              {isOwnDashboard || isAdminUser(user) ? (
                 <BankInfo user={agentDetails} headerExtra={extratoGuardador} />
               ) : (
                 <AgentBankInfo user={agentDetails} headerExtra={extratoGuardador} />
