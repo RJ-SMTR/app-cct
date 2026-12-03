@@ -14,7 +14,7 @@ const OrdemPagamentoConfig = {
       },
     },
   },
-  auth: authRoles.masterTi,
+  auth: authRoles.ordemPagamento,
   routes: [
     {
       path: 'ordem-pagamento/permissionario',
