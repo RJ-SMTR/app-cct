@@ -43,7 +43,6 @@ import { showMessage } from "app/store/fuse/messageSlice";
 import JwtService from "src/app/auth/services/jwtService";
 import { isAdminUser } from "src/app/auth/utils/accessUtils";
 import { BankInfo, getUserCpf, PersonalInfo } from "../profile/formCards/formCards";
-import { canEditAgentByException } from "../profile/formCards/privilegedEditor";
 import { getBankDataDateInfo } from "../profile/formCards/bankDataDateInfo";
 import {
   buildMonthlyPaymentRowKey,
@@ -1058,11 +1057,6 @@ function AgentesApp() {
     agentId: id,
     enabled: canAccessSelectedAgent,
   });
-  const canEditAgentByEmailException = canEditAgentByException(user);
-  const canEditSelectedAgentFields =
-    canEditAgentByEmailException &&
-    !isOwnDashboard &&
-    (agentDetails ? isAgentUser(agentDetails) : true);
   const dashboardOwnerName =
     agentDetails?.fullName ||
     (isOwnDashboard ? user.fullName : null) ||
@@ -1315,7 +1309,6 @@ function AgentesApp() {
                 primaryInfoLabel="CPF"
                 primaryInfoValue={agentCpf}
                 onUserUpdated={handlePersonalInfoUpdated}
-                allowAgentFieldEdit={canEditSelectedAgentFields}
               />
               {isOwnDashboard || isAdminUser(user) ? (
                 <BankInfo user={agentDetails} headerExtra={extratoGuardador} />
