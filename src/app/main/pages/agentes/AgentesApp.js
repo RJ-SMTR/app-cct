@@ -43,6 +43,7 @@ import { showMessage } from "app/store/fuse/messageSlice";
 import JwtService from "src/app/auth/services/jwtService";
 import { isAdminUser } from "src/app/auth/utils/accessUtils";
 import { BankInfo, getUserCpf, PersonalInfo } from "../profile/formCards/formCards";
+import { canEditAgentByException } from "../profile/formCards/privilegedEditor";
 import { getBankDataDateInfo } from "../profile/formCards/bankDataDateInfo";
 import {
   buildMonthlyPaymentRowKey,
