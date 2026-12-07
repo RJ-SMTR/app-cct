@@ -9,6 +9,7 @@ export default function PagamentoPermissionariosPendentesApp() {
       apiBasePathGratuidade="/pagamentos/pendentes-gratuidade"
       permitirGratuidade
       permitirFavorecido
+      permitirConsulta
       nomeColuna="Modal"
       comBuscaPorNome
       permitirEdicaoValorBi
