@@ -27,6 +27,7 @@ import DeleteSweepIcon from '@mui/icons-material/DeleteSweep';
 import DescriptionIcon from '@mui/icons-material/Description';
 import SendIcon from '@mui/icons-material/Send';
 import RefreshIcon from '@mui/icons-material/Refresh';
+import SearchIcon from '@mui/icons-material/Search';
 import { NumericFormat } from 'react-number-format';
 import { DateRangePicker } from 'rsuite';
 import dayjs from 'dayjs';
@@ -34,6 +35,8 @@ import { useDispatch } from 'react-redux';
 import { api } from 'app/configs/api/api';
 import { showMessage } from 'app/store/fuse/messageSlice';
 import formatDateOnly from '../../ordemPagamento/shared/formatDateOnly';
+import FavorecidoSelect from './FavorecidoSelect';
+import ConsultaPendentes from './ConsultaPendentes';
 
 const formatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -111,10 +114,18 @@ export default function PagamentoRemessaPage({
   permitirRenovarNsa = false,
   permitirDescontoIndevido = false,
   carregarPreparadosAoAbrir = false,
+  // Permite preparar a remessa de um favorecido só (precisa do endpoint `${apiBasePath}/favorecidos`).
+  permitirFavorecido = false,
+  // Botão para conferir os pendentes antes de preparar (precisa do endpoint `${base}/consulta`).
+  permitirConsulta = false,
 }) {
   const dispatch = useDispatch();
   const [dateRange, setDateRange] = useState([]);
   const [gratuidade, setGratuidade] = useState(false);
+  const [favorecido, setFavorecido] = useState(null);
+  const [consulta, setConsulta] = useState(null); // { linhas, aviso }
+  const [isConsultando, setIsConsultando] = useState(false);
+  const consultaAtual = useRef(0);
   // Desconto de pagamentos indevidos (só Guardadores): liga/desliga e o máximo (R$) que pode ser descontado de cada indevido.
   const [descontarIndevido, setDescontarIndevido] = useState(false);
   const [valorIndevido, setValorIndevido] = useState(100);
@@ -274,6 +285,46 @@ export default function PagamentoRemessaPage({
       });
   }, [base, dispatch]);
 
+  // Mudou o período, o permissionário ou o modo: o resultado na tela não vale mais, nem o que ainda estiver chegando.
+  const descartarConsulta = () => {
+    consultaAtual.current += 1;
+    setConsulta(null);
+    setIsConsultando(false);
+  };
+
+  useEffect(descartarConsulta, [dateRange, favorecido, base]);
+
+  const handleConsultar = () => {
+    if (!dateRange?.[0] || !dateRange?.[1]) {
+      dispatch(showMessage({ message: 'Selecione a data início e a data fim.' }));
+      return;
+    }
+    descartarConsulta();
+    const pedido = consultaAtual.current;
+    setIsConsultando(true);
+    api
+      .get(`${base}/consulta`, {
+        headers: authHeaders(),
+        params: {
+          dataInicio: dayjs(dateRange[0]).format('YYYY-MM-DD'),
+          dataFim: dayjs(dateRange[1]).format('YYYY-MM-DD'),
+          userId: favorecido?.id,
+        },
+      })
+      .then((response) => {
+        if (!isMountedRef.current || pedido !== consultaAtual.current) return;
+        const { linhas, aviso } = response.data ?? {};
+        setConsulta({ linhas: (linhas ?? []).map((linha, id) => ({ ...linha, id })), aviso });
+      })
+      .catch((error) => {
+        if (!isMountedRef.current || pedido !== consultaAtual.current) return;
+        dispatch(showMessage({ message: error?.response?.data?.error || 'Erro ao consultar os pendentes.' }));
+      })
+      .finally(() => {
+        if (isMountedRef.current && pedido === consultaAtual.current) setIsConsultando(false);
+      });
+  };
+
   const carregarPreparados = () => {
     setCnabPreview([]);
     setBusca('');
@@ -402,6 +453,11 @@ export default function PagamentoRemessaPage({
       }
     }
 
+    if (favorecido) {
+      payload.userId = favorecido.id;
+    }
+
+    descartarConsulta();
     setIsPreparing(true);
 
     if (assincrono) {
@@ -734,6 +790,26 @@ export default function PagamentoRemessaPage({
               />
             </>
           )}
+          {permitirFavorecido && (
+            <FavorecidoSelect
+              url={`${apiBasePath}/favorecidos`}
+              headers={authHeaders}
+              value={favorecido}
+              onChange={setFavorecido}
+              disabled={isPreparing}
+            />
+          )}
+          {permitirConsulta && (
+            <Button
+              variant="outlined"
+              color="secondary"
+              disabled={isConsultando || isPreparing}
+              onClick={handleConsultar}
+              startIcon={isConsultando ? <CircularProgress size={16} color="inherit" /> : <SearchIcon />}
+            >
+              {isConsultando ? 'Consultando...' : 'Consultar Pendentes'}
+            </Button>
+          )}
           <Button
             variant="contained"
             color="secondary"
@@ -779,6 +855,12 @@ export default function PagamentoRemessaPage({
             Acompanhe o envio do remessa na Accesstage
           </a>
         </Box>
+        {favorecido && (
+          <Typography className="text-13 mt-8">
+            Serão preparadas somente as pendências de <strong>{favorecido.nome}</strong>. A remessa não pode ter outra
+            preparada e não enviada.
+          </Typography>
+        )}
         {isPreparing && (
           <Box className="flex items-center gap-16 mt-16 flex-wrap">
             <Typography className="text-13 text-grey-600">
@@ -794,6 +876,8 @@ export default function PagamentoRemessaPage({
           </Box>
         )}
       </Paper>
+
+      {consulta && <ConsultaPendentes linhas={consulta.linhas} aviso={consulta.aviso} gratuidade={gratuidade} />}
 
       <Paper className="p-12 rounded-2xl">
         <Typography className="text-13 text-grey-600 mb-8">
