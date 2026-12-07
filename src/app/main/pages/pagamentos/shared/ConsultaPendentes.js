@@ -26,7 +26,8 @@ const COLUNAS = [
     width: 130,
     valueFormatter: (params) => formatDateOnly(params.value),
   },
-  { field: 'motivo', headerName: 'Motivo', width: 100 },
+  // Código do banco (rejeitado) ou o texto de por que não entra no preparo.
+  { field: 'motivo', headerName: 'Motivo', flex: 2, minWidth: 360 },
   { field: 'quantidade', headerName: 'Qtd.', width: 90, type: 'number' },
   {
     field: 'valor',
@@ -37,10 +38,7 @@ const COLUNAS = [
   },
 ];
 
-// Para guardadores o motivo é um texto (por que não entra), não só o código do banco.
-const colunasGuardador = COLUNAS.filter((coluna) => coluna.field !== 'nomeConsorcio').map((coluna) =>
-  coluna.field === 'motivo' ? { ...coluna, width: undefined, flex: 2, minWidth: 360 } : coluna
-);
+const colunasGuardador = COLUNAS.filter((coluna) => coluna.field !== 'nomeConsorcio');
 
 const somar = (linhas) => linhas.reduce((soma, linha) => soma + linha.valor, 0);
 
@@ -61,6 +59,8 @@ export default function ConsultaPendentes({ linhas, aviso, gratuidade, pessoa = 
         {!gratuidade &&
           !guardador &&
           ' Ordens nunca agrupadas com mais de 10 dias aparecem mesmo fora do período.'}
+        {!guardador &&
+          ' "Não entra no preparo" mostra o que está em aberto no período (data de captura) e o motivo. Sem um permissionário escolhido, essas linhas vêm somadas por motivo, com a data mais antiga.'}
         {guardador &&
           ' Rejeitados e agrupados não enviados entram mesmo fora do período. "Não entra no preparo" mostra as ordens em aberto do período e o motivo. Pode haver desconto de pagamento indevido no preparo.'}
       </Typography>
