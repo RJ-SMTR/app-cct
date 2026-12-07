@@ -8,6 +8,7 @@ export default function PagamentoPermissionariosPendentesApp() {
       apiBasePath="/pagamentos/pendentes/permissionarios"
       apiBasePathGratuidade="/pagamentos/pendentes-gratuidade"
       permitirGratuidade
+      permitirFavorecido
       nomeColuna="Modal"
       comBuscaPorNome
       permitirEdicaoValorBi

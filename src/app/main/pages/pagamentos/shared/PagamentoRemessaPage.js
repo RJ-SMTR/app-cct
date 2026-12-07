@@ -34,6 +34,7 @@ import { useDispatch } from 'react-redux';
 import { api } from 'app/configs/api/api';
 import { showMessage } from 'app/store/fuse/messageSlice';
 import formatDateOnly from '../../ordemPagamento/shared/formatDateOnly';
+import FavorecidoSelect from './FavorecidoSelect';
 
 const formatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -111,10 +112,13 @@ export default function PagamentoRemessaPage({
   permitirRenovarNsa = false,
   permitirDescontoIndevido = false,
   carregarPreparadosAoAbrir = false,
+  // Permite preparar a remessa de um favorecido só (precisa do endpoint `${apiBasePath}/favorecidos`).
+  permitirFavorecido = false,
 }) {
   const dispatch = useDispatch();
   const [dateRange, setDateRange] = useState([]);
   const [gratuidade, setGratuidade] = useState(false);
+  const [favorecido, setFavorecido] = useState(null);
   // Desconto de pagamentos indevidos (só Guardadores): liga/desliga e o máximo (R$) que pode ser descontado de cada indevido.
   const [descontarIndevido, setDescontarIndevido] = useState(false);
   const [valorIndevido, setValorIndevido] = useState(100);
@@ -400,6 +404,10 @@ export default function PagamentoRemessaPage({
         }
         payload.valorDescontoIndevido = Math.round(valor * 100) / 100;
       }
+    }
+
+    if (favorecido) {
+      payload.userId = favorecido.id;
     }
 
     setIsPreparing(true);
@@ -734,6 +742,15 @@ export default function PagamentoRemessaPage({
               />
             </>
           )}
+          {permitirFavorecido && (
+            <FavorecidoSelect
+              url={`${apiBasePath}/favorecidos`}
+              headers={authHeaders}
+              value={favorecido}
+              onChange={setFavorecido}
+              disabled={isPreparing}
+            />
+          )}
           <Button
             variant="contained"
             color="secondary"
@@ -779,6 +796,12 @@ export default function PagamentoRemessaPage({
             Acompanhe o envio do remessa na Accesstage
           </a>
         </Box>
+        {favorecido && (
+          <Typography className="text-13 mt-8">
+            Serão preparadas somente as pendências de <strong>{favorecido.nome}</strong>. A remessa não pode ter outra
+            preparada e não enviada.
+          </Typography>
+        )}
         {isPreparing && (
           <Box className="flex items-center gap-16 mt-16 flex-wrap">
             <Typography className="text-13 text-grey-600">
