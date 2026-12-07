@@ -9,6 +9,7 @@ import {
   Chip,
   CircularProgress,
   Grid,
+  IconButton,
   LinearProgress,
   Table,
   TableBody,
@@ -21,18 +22,23 @@ import {
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import RefreshIcon from '@mui/icons-material/Refresh';
+import EditIcon from '@mui/icons-material/Edit';
+import dayjs from 'dayjs';
 import { api } from 'app/configs/api/api';
 import { showMessage } from 'app/store/fuse/messageSlice';
 import { formatBRL, formatQtd } from './dashboardPagamentosUtils';
+import DialogDescontoGrupo from './DialogDescontoGrupo';
 import {
   MODO_PROXIMO,
   contaBancaria,
   dataDaUrl,
+  formatPercentual,
   gruposVisiveis,
   paramsProximoPagamento,
   percentualAgrupado,
   rotuloCiclo,
   rotuloPagamento,
+  totalComDesconto,
 } from './proximoPagamentoUtils';
 
 function authHeaders() {
@@ -44,9 +50,23 @@ const AVISO_CETT =
   'A gratuidade só é agrupada no dia da remessa: o valor é a soma da gratuidade das ordens do ciclo e costuma sair ' +
   'até 0,1% acima do remetido.';
 
+/** "Vigente desde 04/12 · alterado por Fulana em 07/12/2026 10:15". */
+function detalheDesconto(desconto) {
+  const partes = [`Vigente desde ${dayjs(desconto.vigenteDesde).format('DD/MM/YYYY')}`];
+  if (desconto.alteradoPor || desconto.alteradoEm) {
+    partes.push(
+      `alterado${desconto.alteradoPor ? ` por ${desconto.alteradoPor}` : ''}${
+        desconto.alteradoEm ? ` em ${dayjs(desconto.alteradoEm).format('DD/MM/YYYY HH:mm')}` : ''
+      }`
+    );
+  }
+  return partes.join(' · ');
+}
+
 /** Quanto uma conta pagadora precisa ter no pagamento, por consórcio/modal. */
-function CartaoConta({ conta }) {
+function CartaoConta({ conta, onEditar }) {
   const grupos = gruposVisiveis(conta);
+  const descontoConta = Number(conta.desconto) || 0;
   const percentual = percentualAgrupado(conta);
   const bancaria = contaBancaria(conta);
 
@@ -73,8 +93,13 @@ function CartaoConta({ conta }) {
           Precisa ter
         </Typography>
         <Typography variant="h4" className="font-semibold" sx={{ lineHeight: 1.2 }}>
-          {formatBRL(conta.total)}
+          {formatBRL(totalComDesconto(conta))}
         </Typography>
+        {descontoConta > 0 && (
+          <Typography variant="body2" color="text.secondary">
+            {formatBRL(conta.total)} sem desconto − {formatBRL(descontoConta)} de desconto
+          </Typography>
+        )}
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           {formatBRL(conta.agrupado)} já agrupados ({percentual}%) · {formatQtd(conta.ordens)}{' '}
           ordem(ns)
@@ -91,12 +116,20 @@ function CartaoConta({ conta }) {
         <Alert severity="info">Nenhuma ordem neste ciclo.</Alert>
       ) : (
         <Box sx={{ overflowX: 'auto' }}>
-          <Table size="small">
+          <Table
+            size="small"
+            sx={{
+              '& th, & td': { px: 1 },
+              '& td:not(:first-of-type)': { whiteSpace: 'nowrap' },
+            }}
+          >
             <TableHead>
               <TableRow>
                 <TableCell>Consórcio / modal</TableCell>
                 <TableCell align="right">Valor</TableCell>
+                <TableCell align="right">Valor c/ desconto</TableCell>
                 <TableCell align="right">Já agrupado</TableCell>
+                <TableCell padding="checkbox" />
               </TableRow>
             </TableHead>
             <TableBody>
@@ -104,7 +137,33 @@ function CartaoConta({ conta }) {
                 <TableRow key={g.grupo}>
                   <TableCell>{g.grupo}</TableCell>
                   <TableCell align="right">{formatBRL(g.total)}</TableCell>
+                  <TableCell align="right">
+                    {formatBRL(totalComDesconto(g))}
+                    {g.desconto && (
+                      <Tooltip title={detalheDesconto(g.desconto)}>
+                        <Typography
+                          variant="caption"
+                          color="success.main"
+                          component="div"
+                          sx={{ whiteSpace: 'nowrap' }}
+                        >
+                          −{formatPercentual(g.desconto.percentual)} ({formatBRL(g.desconto.valor)})
+                        </Typography>
+                      </Tooltip>
+                    )}
+                  </TableCell>
                   <TableCell align="right">{formatBRL(g.agrupado)}</TableCell>
+                  <TableCell padding="checkbox">
+                    <Tooltip title="Editar desconto">
+                      <IconButton
+                        size="small"
+                        aria-label={`Editar desconto de ${g.grupo}`}
+                        onClick={() => onEditar(conta, g)}
+                      >
+                        <EditIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -127,6 +186,7 @@ export default function ProximoPagamento() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [carregando, setCarregando] = useState(false);
   const [dados, setDados] = useState(null);
+  const [edicao, setEdicao] = useState(null);
 
   const consultar = useCallback(
     (data) => {
@@ -226,10 +286,25 @@ export default function ProximoPagamento() {
         <Grid container spacing={3}>
           {dados.contas.map((conta) => (
             <Grid item xs={12} md={6} key={conta.conta}>
-              <CartaoConta conta={conta} />
+              <CartaoConta
+                conta={conta}
+                onEditar={(contaEditada, grupo) => setEdicao({ conta: contaEditada, grupo })}
+              />
             </Grid>
           ))}
         </Grid>
+      )}
+
+      {dados && (
+        <DialogDescontoGrupo
+          edicao={edicao}
+          ciclo={dados.ciclo}
+          onClose={() => setEdicao(null)}
+          onSalvo={(resposta) => {
+            setDados(resposta);
+            setEdicao(null);
+          }}
+        />
       )}
     </>
   );

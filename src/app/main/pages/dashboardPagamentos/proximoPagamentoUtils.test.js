@@ -5,9 +5,12 @@ import {
   gruposVisiveis,
   modoDaUrl,
   paramsProximoPagamento,
+  formatPercentual,
   percentualAgrupado,
+  previaDesconto,
   rotuloCiclo,
   rotuloPagamento,
+  totalComDesconto,
 } from './proximoPagamentoUtils';
 
 const resposta = {
@@ -80,5 +83,35 @@ describe('proximoPagamentoUtils', () => {
       'Ag 4064-9 · CC 000600071084-8'
     );
     expect(contaBancaria({ agencia: null, numeroConta: null })).toBeNull();
+  });
+
+  it('previaDesconto: Intersul de 100.000,00 com valor final 95.000,00 é 5% (R$ 5.000,00)', () => {
+    expect(previaDesconto(100000, 95000)).toEqual({ desconto: 5000, percentual: 5, erro: null });
+  });
+
+  it('previaDesconto: calcula em centavos, sem erro de ponto flutuante', () => {
+    expect(previaDesconto(4290023.18, 4075522.02).desconto).toBe(214501.16);
+    expect(previaDesconto(0.3, 0.1).desconto).toBe(0.2);
+  });
+
+  it('previaDesconto: valor igual ao do ciclo é desconto zero (remove o desconto)', () => {
+    expect(previaDesconto(1000.01, 1000.01)).toEqual({ desconto: 0, percentual: 0, erro: null });
+  });
+
+  it('previaDesconto: recusa valor vazio, acima do ciclo, negativo ou grupo sem valor', () => {
+    expect(previaDesconto(100, undefined).erro).toBeTruthy();
+    expect(previaDesconto(100, 100.01).erro).toBeTruthy();
+    expect(previaDesconto(100, -1).erro).toBeTruthy();
+    expect(previaDesconto(0, 0).erro).toBeTruthy();
+  });
+
+  it('formatPercentual: até 4 casas no formato brasileiro', () => {
+    expect(formatPercentual(5)).toBe('5%');
+    expect(formatPercentual(4.987654321)).toBe('4,9877%');
+  });
+
+  it('totalComDesconto: usa o total com desconto e cai no total quando a API não o envia', () => {
+    expect(totalComDesconto({ total: 100, totalComDesconto: 95 })).toBe(95);
+    expect(totalComDesconto({ total: 100 })).toBe(100);
   });
 });

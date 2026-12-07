@@ -51,3 +51,41 @@ export const percentualAgrupado = ({ total, agrupado }) => {
 
 export const contaBancaria = ({ agencia, numeroConta }) =>
   agencia && numeroConta ? `Ag ${agencia} · CC ${numeroConta}` : null;
+
+const emCentavos = (valor) => Math.round((Number(valor) || 0) * 100);
+
+/**
+ * Prévia da edição de desconto: a partir do valor do consórcio/modal no ciclo e do valor final digitado, o desconto
+ * em R$ e o percentual que a API vai gravar (e aplicar nos ciclos seguintes). `erro` quando o valor não pode ser salvo.
+ */
+export const previaDesconto = (total, valorFinal) => {
+  const totalCentavos = emCentavos(total);
+  if (valorFinal === null || valorFinal === undefined || valorFinal === '') {
+    return { desconto: 0, percentual: 0, erro: 'Informe o valor final.' };
+  }
+  const finalCentavos = emCentavos(valorFinal);
+  if (totalCentavos <= 0) {
+    return { desconto: 0, percentual: 0, erro: 'Sem valor neste ciclo.' };
+  }
+  if (finalCentavos < 0 || finalCentavos > totalCentavos) {
+    return {
+      desconto: 0,
+      percentual: 0,
+      erro: 'O valor final deve ficar entre zero e o valor do ciclo.',
+    };
+  }
+  const descontoCentavos = totalCentavos - finalCentavos;
+  return {
+    desconto: descontoCentavos / 100,
+    percentual: (descontoCentavos * 100) / totalCentavos,
+    erro: null,
+  };
+};
+
+const percentualFmt = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 4 });
+
+/** "5%", "4,9876%": até 4 casas, sem zeros à direita. */
+export const formatPercentual = (percentual) => `${percentualFmt.format(Number(percentual) || 0)}%`;
+
+/** Quanto precisa ter, já com os descontos (respostas antigas da API não trazem `totalComDesconto`). */
+export const totalComDesconto = (item) => Number(item?.totalComDesconto ?? item?.total) || 0;
