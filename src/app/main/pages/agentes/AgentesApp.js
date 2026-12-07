@@ -1080,7 +1080,7 @@ function AgentesApp() {
     }
 
     return [];
-  }, [agentDetails?.associacoes, dashboard?.associacoes]);
+  }, [agentDetails, dashboard?.associacoes]);
 
   useEffect(() => {
     if (associacaoOptions.length === 0) {
@@ -1143,7 +1143,12 @@ function AgentesApp() {
   // PersonalInfo edits fullName/email/phone/permitCode, all shown in the AgentesHome list.
   const handlePersonalInfoUpdated = useCallback(
     (updatedUser) => {
-      setAgentDetails(updatedUser);
+      // A resposta da edição não traz a relação "following" (associações):
+      // preserva a já carregada para o filtro de associação não ficar vazio.
+      setAgentDetails((currentDetails) => ({
+        ...updatedUser,
+        following: updatedUser?.following ?? currentDetails?.following,
+      }));
       dispatch(invalidateAgentsList());
     },
     [dispatch]
