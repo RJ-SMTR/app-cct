@@ -8,6 +8,7 @@ const SITUACOES = {
   nunca_agrupado: 'Nunca agrupado',
   rejeitado: 'Rejeitado pelo banco',
   agrupado_nao_enviado: 'Agrupado e não enviado',
+  fora: 'Não entra no preparo',
 };
 
 const COLUNAS = [
@@ -36,10 +37,19 @@ const COLUNAS = [
   },
 ];
 
+// Para guardadores o motivo é um texto (por que não entra), não só o código do banco.
+const colunasGuardador = COLUNAS.filter((coluna) => coluna.field !== 'nomeConsorcio').map((coluna) =>
+  coluna.field === 'motivo' ? { ...coluna, width: undefined, flex: 2, minWidth: 360 } : coluna
+);
+
+const somar = (linhas) => linhas.reduce((soma, linha) => soma + linha.valor, 0);
+
 // O que o preparo agruparia, para conferir antes. A consulta não grava nada.
-export default function ConsultaPendentes({ linhas, aviso, gratuidade }) {
-  const total = linhas.reduce((soma, linha) => soma + linha.valor, 0);
-  const favorecidos = new Set(linhas.map((linha) => linha.userId)).size;
+export default function ConsultaPendentes({ linhas, aviso, gratuidade, pessoa = 'permissionário' }) {
+  const guardador = pessoa === 'guardador';
+  const entram = linhas.filter((linha) => linha.situacao !== 'fora');
+  const fora = linhas.filter((linha) => linha.situacao === 'fora');
+  const favorecidos = new Set(entram.map((linha) => linha.userId)).size;
 
   return (
     <Paper className="p-12 rounded-2xl mb-24">
@@ -49,7 +59,10 @@ export default function ConsultaPendentes({ linhas, aviso, gratuidade }) {
       <Typography className="text-13 text-grey-600 mb-8">
         Somente consulta: nada foi preparado.
         {!gratuidade &&
+          !guardador &&
           ' Ordens nunca agrupadas com mais de 10 dias aparecem mesmo fora do período.'}
+        {guardador &&
+          ' Rejeitados e agrupados não enviados entram mesmo fora do período. "Não entra no preparo" mostra as ordens em aberto do período e o motivo. Pode haver desconto de pagamento indevido no preparo.'}
       </Typography>
       {aviso && (
         <Alert severity="warning" className="mb-16">
@@ -64,14 +77,20 @@ export default function ConsultaPendentes({ linhas, aviso, gratuidade }) {
             autoHeight
             localeText={pt.components.MuiDataGrid.defaultProps.localeText}
             rows={linhas}
-            columns={COLUNAS}
+            columns={guardador ? colunasGuardador : COLUNAS}
             initialState={{ pagination: { paginationModel: { page: 0, pageSize: 100 } } }}
             pageSizeOptions={[25, 50, 100]}
             disableRowSelectionOnClick
           />
           <Typography className="font-bold text-right mt-16">
-            {favorecidos} permissionário(s) — Total pendente: {formatter.format(total)}
+            {favorecidos} {guardador ? 'guardador(es)' : 'permissionário(s)'} — Total pendente:{' '}
+            {formatter.format(somar(entram))}
           </Typography>
+          {fora.length > 0 && (
+            <Typography className="text-right text-grey-600">
+              Em aberto no período e fora do preparo: {formatter.format(somar(fora))}
+            </Typography>
+          )}
         </>
       )}
     </Paper>

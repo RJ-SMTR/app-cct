@@ -118,6 +118,8 @@ export default function PagamentoRemessaPage({
   permitirFavorecido = false,
   // Botão para conferir os pendentes antes de preparar (precisa do endpoint `${base}/consulta`).
   permitirConsulta = false,
+  // Como a tela chama quem recebe.
+  pessoa = 'permissionário',
 }) {
   const dispatch = useDispatch();
   const [dateRange, setDateRange] = useState([]);
@@ -797,6 +799,7 @@ export default function PagamentoRemessaPage({
               value={favorecido}
               onChange={setFavorecido}
               disabled={isPreparing}
+              pessoa={pessoa}
             />
           )}
           {permitirConsulta && (
@@ -877,7 +880,7 @@ export default function PagamentoRemessaPage({
         )}
       </Paper>
 
-      {consulta && <ConsultaPendentes linhas={consulta.linhas} aviso={consulta.aviso} gratuidade={gratuidade} />}
+      {consulta && <ConsultaPendentes linhas={consulta.linhas} aviso={consulta.aviso} gratuidade={gratuidade} pessoa={pessoa} />}
 
       <Paper className="p-12 rounded-2xl">
         <Typography className="text-13 text-grey-600 mb-8">
