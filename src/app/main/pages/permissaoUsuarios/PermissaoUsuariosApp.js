@@ -12,6 +12,8 @@ import {
   DialogContent,
   DialogTitle,
   MenuItem,
+  Tab,
+  Tabs,
   TextField,
   Tooltip,
   Typography,
@@ -21,6 +23,7 @@ import { showMessage } from 'app/store/fuse/messageSlice';
 import ListagemAuditoria from '../auditoria/ListagemAuditoria';
 import { CampoSelecao, CampoTexto } from '../auditoria/campos';
 import { mensagemDeErro } from '../auditoria/auditoriaUtils';
+import AcessosPorTela from './AcessosPorTela';
 import EditarCadastroDialog from './EditarCadastroDialog';
 import { ehOProprioUsuario, formatCpfCnpj, identificarUsuario, PERFIL_ADMIN_MASTER_TI } from './permissaoUtils';
 
@@ -35,6 +38,7 @@ export default function PermissaoUsuariosApp() {
   const [alteracao, setAlteracao] = useState(null); // { usuario, perfil }
   const [salvando, setSalvando] = useState(false);
   const [edicao, setEdicao] = useState(null); // usuário da linha clicada
+  const [aba, setAba] = useState('usuarios');
 
   useEffect(() => {
     let cancelado = false;
@@ -100,36 +104,46 @@ export default function PermissaoUsuariosApp() {
         </Typography>
         <Chip size="small" label="Acesso restrito" color="warning" variant="outlined" />
       </Box>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Todos os usuários do sistema. Clique em um usuário para editar o cadastro. Para trocar a permissão, escolha outra na linha e confirme.
-      </Typography>
+      <Tabs value={aba} onChange={(e, valor) => setAba(valor)} sx={{ mb: 2 }}>
+        <Tab value="usuarios" label="Usuários" />
+        <Tab value="telas" label="Acessos por tela" />
+      </Tabs>
 
-      <ListagemAuditoria
-        endpoint="permissao-usuarios"
-        filtrosAplicados={filtros}
-        onFiltrar={setFiltros}
-        vazio="Nenhum usuário encontrado."
-        aoClicarLinha={setEdicao}
-        campos={(f, set, filtrar) => (
-          <>
-            <CampoTexto rotulo="Nome, CPF/CNPJ, código ou e-mail" valor={f.busca} onChange={(busca) => set({ busca })} onEnter={filtrar} largura={320} />
-            <CampoSelecao
-              rotulo="Permissão"
-              valor={f.roleId}
-              onChange={(roleId) => set({ roleId })}
-              opcoes={perfis.map((p) => ({ valor: p.id, rotulo: p.name }))}
-              largura={220}
-            />
-          </>
-        )}
-        colunas={[
-          { titulo: 'Nome', render: (l) => l.nome || '—', nowrap: false },
-          { titulo: 'CPF/CNPJ', render: (l) => formatCpfCnpj(l.cpfCnpj) },
-          { titulo: 'Código', render: (l) => l.permitCode || '—' },
-          { titulo: 'E-mail', render: (l) => l.email || '—' },
-          { titulo: 'Permissão', render: seletorDePermissao },
-        ]}
-      />
+      {aba === 'telas' && <AcessosPorTela />}
+
+      {/* A lista fica montada para não perder o filtro ao trocar de aba. */}
+      <Box sx={{ display: aba === 'usuarios' ? 'block' : 'none' }}>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          Todos os usuários do sistema. Clique em um usuário para editar o cadastro. Para trocar a permissão, escolha outra na linha e confirme.
+        </Typography>
+
+        <ListagemAuditoria
+          endpoint="permissao-usuarios"
+          filtrosAplicados={filtros}
+          onFiltrar={setFiltros}
+          vazio="Nenhum usuário encontrado."
+          aoClicarLinha={setEdicao}
+          campos={(f, set, filtrar) => (
+            <>
+              <CampoTexto rotulo="Nome, CPF/CNPJ, código ou e-mail" valor={f.busca} onChange={(busca) => set({ busca })} onEnter={filtrar} largura={320} />
+              <CampoSelecao
+                rotulo="Permissão"
+                valor={f.roleId}
+                onChange={(roleId) => set({ roleId })}
+                opcoes={perfis.map((p) => ({ valor: p.id, rotulo: p.name }))}
+                largura={220}
+              />
+            </>
+          )}
+          colunas={[
+            { titulo: 'Nome', render: (l) => l.nome || '—', nowrap: false },
+            { titulo: 'CPF/CNPJ', render: (l) => formatCpfCnpj(l.cpfCnpj) },
+            { titulo: 'Código', render: (l) => l.permitCode || '—' },
+            { titulo: 'E-mail', render: (l) => l.email || '—' },
+            { titulo: 'Permissão', render: seletorDePermissao },
+          ]}
+        />
+      </Box>
 
       <EditarCadastroDialog
         usuario={edicao}

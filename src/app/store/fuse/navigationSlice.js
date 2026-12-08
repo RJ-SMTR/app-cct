@@ -7,6 +7,7 @@ import _ from '@lodash';
 import navFinanConfig from 'app/configs/navFinanConfig';
 import masterConfig from 'app/configs/masterConfig';
 import agentesNavigationConfig from 'app/configs/agentesNavigationConfig';
+import { menuDoPerfil } from 'src/app/auth/telas/permissoesTelas';
 
 const navigationAdapter = createEntityAdapter();
 const emptyInitialState = navigationAdapter.getInitialState();
@@ -58,8 +59,8 @@ const getUserId = (state) => state.user.id;
 
 
 export const selectNavigation = createSelector(
-  [selectNavigationAll, ({ i18n }) => i18n.language, getUserRole, getUserId],
-  (navigation, language, userRole, userId) => {
+  [selectNavigationAll, ({ i18n }) => i18n.language, getUserRole, getUserId, (state) => state.permissoesTelas],
+  (navigation, language, userRole, userId, permissoesTelas) => {
     function setTranslationValues(data) {
       // loop through every object in the array
       return data.map((item) => {
@@ -106,7 +107,7 @@ export const selectNavigation = createSelector(
       _.merge(
         [],
         filterRecursively(
-          configToUse,
+          menuDoPerfil(configToUse, masterConfig, userRole, permissoesTelas),
           (item) =>
             FuseUtils.hasPermission(item.auth, userRole) &&
             // itens com onlyUserIds só aparecem para os usuários listados
