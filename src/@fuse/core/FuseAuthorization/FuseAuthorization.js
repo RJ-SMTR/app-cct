@@ -3,6 +3,7 @@ import AppContext from 'app/AppContext';
 import { Component } from 'react';
 import { matchPath, matchRoutes } from 'react-router-dom';
 import withRouter from '@fuse/core/withRouter';
+import { authDaRota } from 'src/app/auth/telas/permissoesTelas';
 import history from '@history';
 import {
   getSessionRedirectUrl,
@@ -38,7 +39,7 @@ class FuseAuthorization extends Component {
   }
 
   static getDerivedStateFromProps(props, state) {
-    const { location, userRole } = props;
+    const { location, userRole, permissoesTelas } = props;
     const { pathname } = location;
 
     const matchedRoutes = matchRoutes(state.routes, pathname);
@@ -47,7 +48,7 @@ class FuseAuthorization extends Component {
 
     const matched = matchedRoutes ? matchedRoutes[0] : false;
 
-    const userHasPermission = FuseUtils.hasPermission(matched.route.auth, userRole);
+    const userHasPermission = FuseUtils.hasPermission(authDaRota(matched.route?.path, matched.route?.auth, permissoesTelas), userRole);
 
     const ignoredPaths = [
       '/',

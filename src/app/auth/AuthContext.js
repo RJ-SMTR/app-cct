@@ -3,6 +3,7 @@ import { useDispatch } from 'react-redux';
 import FuseSplashScreen from '@fuse/core/FuseSplashScreen';
 import { showMessage } from 'app/store/fuse/messageSlice';
 import { logoutUser, setUser } from 'app/store/userSlice';
+import { carregarPermissoesTelas } from 'app/store/permissoesTelasSlice';
 import jwtServiceConfig from './services/jwtService/jwtServiceConfig';
 import jwtService from './services/jwtService';
 import { api } from 'app/configs/api/api';
@@ -66,7 +67,7 @@ export function AuthProvider({ children }) {
     }
 
     Promise.all([
-      dispatch(setUser(user)),
+      dispatch(carregarPermissoesTelas()).then(() => dispatch(setUser(user))),
       // You can receive data in here before app initialization
     ]).then((values) => {
       setWaitAuthCheck(false);

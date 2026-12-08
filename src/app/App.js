@@ -9,6 +9,7 @@ import createCache from '@emotion/cache';
 import { CacheProvider } from '@emotion/react';
 import { selectCurrentLanguageDirection } from 'app/store/i18nSlice';
 import { selectUser } from 'app/store/userSlice';
+import { selectPermissoesTelas } from 'app/store/permissoesTelasSlice';
 import themeLayouts from 'app/theme-layouts/themeLayouts';
 import { selectMainTheme } from 'app/store/fuse/settingsSlice';
 import FuseAuthorization from '@fuse/core/FuseAuthorization';
@@ -33,6 +34,7 @@ const emotionCacheOptions = {
 
 function App() {
   const user = useSelector(selectUser);
+  const permissoesTelas = useSelector(selectPermissoesTelas);
   const langDirection = useSelector(selectCurrentLanguageDirection);
   const mainTheme = useSelector(selectMainTheme);
 
@@ -66,6 +68,7 @@ function App() {
             <FuseAuthorization
               userRole={user.role?.name}
               userId={user.id}
+              permissoesTelas={permissoesTelas}
               loginRedirectUrl={loginRedirectUrl}
             >
               <SnackbarProvider
