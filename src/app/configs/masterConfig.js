@@ -149,6 +149,14 @@ const masterConfig = [
                 icon: 'material-symbols-outlined:parking_sign',
                 url: 'pagamentos/guardadores',
             },
+            {
+                id: 'pagamentos-configuracoes-component',
+                title: 'Configurações',
+                translate: 'Configurações',
+                type: 'item',
+                icon: 'heroicons-outline:clock',
+                url: 'pagamentos/configuracoes',
+            },
         ],
     },
     // 4. PENDÊNCIAS E REGULARIZAÇÕES - tratamento de exceções e situações pendentes
