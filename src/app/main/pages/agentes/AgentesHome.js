@@ -23,6 +23,7 @@ import {
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import SaveAltIcon from '@mui/icons-material/SaveAlt';
+import UploadFileIcon from '@mui/icons-material/UploadFile';
 import { format } from 'date-fns';
 import { utils, writeFile as writeFileXLSX } from 'xlsx';
 import { Link, Navigate } from 'react-router-dom';
@@ -31,6 +32,7 @@ import { showMessage } from 'app/store/fuse/messageSlice';
 import { getAgentUsers } from 'app/store/adminSlice';
 import { isAdminUser } from 'src/app/auth/utils/accessUtils';
 import { sortAgentsByName } from './agentesListSort';
+import ImportarDadosBancariosDialog from './ImportarDadosBancariosDialog';
 
 const ROWS_PER_PAGE_OPTIONS = [10, 50, 100, 250, 500, 1000];
 
@@ -158,6 +160,7 @@ function AgentesHome() {
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedAssociation, setSelectedAssociation] = useState('');
+  const [importacaoAberta, setImportacaoAberta] = useState(false);
 
   const handleChangePage = (event, newPage) => {
     setPage(newPage);
@@ -380,15 +383,20 @@ function AgentesHome() {
             <Typography className="mr-16 text-lg font-medium tracking-tight leading-6 truncate">
               Usuários{filtered ? ' (filtrados)' : ''}
             </Typography>
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<SaveAltIcon />}
-              disabled={agents.length === 0}
-              onClick={handleExportXlsx}
-            >
-              Exportar
-            </Button>
+            <div className="flex flex-row gap-8">
+              <Button variant="outlined" size="small" startIcon={<UploadFileIcon />} onClick={() => setImportacaoAberta(true)}>
+                Importar dados bancários
+              </Button>
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<SaveAltIcon />}
+                disabled={agents.length === 0}
+                onClick={handleExportXlsx}
+              >
+                Exportar
+              </Button>
+            </div>
           </div>
 
           <TablePagination
@@ -468,6 +476,7 @@ function AgentesHome() {
           />
         </Paper>
       </Box>
+      <ImportarDadosBancariosDialog open={importacaoAberta} onClose={() => setImportacaoAberta(false)} />
     </div>
   );
 }
