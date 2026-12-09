@@ -8,6 +8,7 @@ const PagamentosIndevidosLazy = lazy(() => import('./indevidos/PagamentosIndevid
 const PagamentoPermissionariosPendentesLazy = lazy(() => import('./PagamentoPermissionariosPendentesApp'));
 const PagamentoGuardadoresPendentesLazy = lazy(() => import('./PagamentoGuardadoresPendentesApp'));
 const PagamentoUnicoLazy = lazy(() => import('./unico/PagamentoUnicoApp'));
+const PagamentoConfiguracoesLazy = lazy(() => import('./PagamentoConfiguracoesApp'));
 const PagamentoConsorciosPendenteLazy = lazy(() => import('./PagamentoConsorciosPendenteApp'));
 const PagamentoModaisPendenteLazy = lazy(() => import('./PagamentoModaisPendenteApp'));
 const PagamentoGuardadoresPendenteLazy = lazy(() => import('./PagamentoGuardadoresPendenteApp'));
@@ -35,6 +36,10 @@ const PagamentoConfig = {
     {
       path: 'pagamentos/guardadores',
       element: <PagamentoGuardadoresLazy />,
+    },
+    {
+      path: 'pagamentos/configuracoes',
+      element: <PagamentoConfiguracoesLazy />,
     },
     {
       path: 'pagamentos/indevidos',

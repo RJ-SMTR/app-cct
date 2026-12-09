@@ -1,0 +1,298 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useDispatch } from 'react-redux';
+import {
+  Alert,
+  Box,
+  Button,
+  Checkbox,
+  Chip,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  FormControlLabel,
+  FormGroup,
+  IconButton,
+  MenuItem,
+  Paper,
+  Switch,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+  Tooltip,
+  Typography,
+} from '@mui/material';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import RefreshIcon from '@mui/icons-material/Refresh';
+import { api } from 'app/configs/api/api';
+import { showMessage } from 'app/store/fuse/messageSlice';
+import { formatData, mensagemDeErro } from '../auditoria/auditoriaUtils';
+import { DIAS_AGENDAMENTO, descreverAgendamento, ehTercaOuSexta, rotuloTipo, STATUS_EXECUCAO, TIPOS_AGENDAMENTO } from './agendamentoUtils';
+
+const authHeaders = () => ({ Authorization: `Bearer ${window.localStorage.getItem('jwt_access_token')}` });
+const BASE = 'pagamentos/configuracoes';
+const INTERVALO_ACOMPANHAMENTO_MS = 10000;
+
+const FORM_INICIAL = { tipo: 'consorcios', hora: '08:00', recorrente: true, diasSemana: [2, 5], data: '' };
+
+export default function PagamentoConfiguracoesApp() {
+  const dispatch = useDispatch();
+  const [agendamentos, setAgendamentos] = useState([]);
+  const [execucoes, setExecucoes] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+  const [form, setForm] = useState(FORM_INICIAL);
+  const [salvando, setSalvando] = useState(false);
+  const [exclusao, setExclusao] = useState(null);
+
+  const falhou = useCallback((error, padrao) => dispatch(showMessage({ message: mensagemDeErro(error, padrao), variant: 'error' })), [dispatch]);
+
+  const carregarExecucoes = useCallback(
+    () =>
+      api
+        .get(`${BASE}/execucoes`, { headers: authHeaders() })
+        .then((res) => setExecucoes(res.data))
+        .catch((error) => falhou(error, 'Não foi possível carregar os preparos.')),
+    [falhou],
+  );
+
+  useEffect(() => {
+    Promise.all([
+      api.get(`${BASE}/agendamentos`, { headers: authHeaders() }).then((res) => setAgendamentos(res.data)),
+      carregarExecucoes(),
+    ])
+      .catch((error) => falhou(error, 'Não foi possível carregar os agendamentos.'))
+      .finally(() => setCarregando(false));
+  }, [carregarExecucoes, falhou]);
+
+  // Enquanto algum preparo está rodando, a tabela se atualiza sozinha.
+  const preparando = execucoes.some((e) => e.status === 'preparando');
+  useEffect(() => {
+    if (!preparando) return undefined;
+    const timer = setInterval(carregarExecucoes, INTERVALO_ACOMPANHAMENTO_MS);
+    return () => clearInterval(timer);
+  }, [preparando, carregarExecucoes]);
+
+  const erroDoFormulario = useMemo(() => {
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(form.hora)) return 'Informe o horário.';
+    if (form.recorrente) return form.diasSemana.length === 0 ? 'Escolha ao menos um dia.' : '';
+    if (!form.data) return 'Informe a data.';
+    return ehTercaOuSexta(form.data) ? '' : 'A data precisa ser uma terça ou uma sexta-feira.';
+  }, [form]);
+
+  const alternarDia = (dia) =>
+    setForm((atual) => ({ ...atual, diasSemana: atual.diasSemana.includes(dia) ? atual.diasSemana.filter((d) => d !== dia) : [...atual.diasSemana, dia] }));
+
+  const agendar = async () => {
+    setSalvando(true);
+    try {
+      const corpo = { tipo: form.tipo, hora: form.hora, recorrente: form.recorrente, ...(form.recorrente ? { diasSemana: form.diasSemana } : { data: form.data }) };
+      const { data } = await api.post(`${BASE}/agendamentos`, corpo, { headers: authHeaders() });
+      setAgendamentos(data);
+      setForm(FORM_INICIAL);
+      dispatch(showMessage({ message: 'Agendamento salvo.', variant: 'success' }));
+    } catch (error) {
+      falhou(error, 'Não foi possível salvar o agendamento.');
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  const ativar = async (agendamento, ativo) => {
+    try {
+      const { data } = await api.patch(`${BASE}/agendamentos/${agendamento.id}`, { ativo }, { headers: authHeaders() });
+      setAgendamentos(data);
+    } catch (error) {
+      falhou(error, 'Não foi possível alterar o agendamento.');
+    }
+  };
+
+  const excluir = async () => {
+    setSalvando(true);
+    try {
+      const { data } = await api.delete(`${BASE}/agendamentos/${exclusao.id}`, { headers: authHeaders() });
+      setAgendamentos(data);
+      setExclusao(null);
+    } catch (error) {
+      falhou(error, 'Não foi possível excluir o agendamento.');
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  if (carregando) return <CircularProgress aria-label="Carregando" sx={{ m: 4 }} />;
+
+  return (
+    <div className="p-24 pt-10">
+      <Typography className="font-medium text-3xl mb-8">Pagamentos - Configurações</Typography>
+      <Typography color="text.secondary" className="mb-24">
+        Programe o preparo de cada pagamento para rodar sozinho. O sistema só prepara: gerar a remessa e enviar ao banco continuam manuais.
+      </Typography>
+
+      <Paper className="p-24 rounded-2xl mb-24">
+        <Typography className="font-medium text-xl mb-16">Novo agendamento</Typography>
+        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+          <TextField select size="small" label="Pagamento" value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })} sx={{ minWidth: 220 }}>
+            {TIPOS_AGENDAMENTO.map((t) => (
+              <MenuItem key={t.valor} value={t.valor}>
+                {t.rotulo}
+              </MenuItem>
+            ))}
+          </TextField>
+
+          <TextField
+            size="small"
+            type="time"
+            label="Horário (Brasília)"
+            value={form.hora}
+            onChange={(e) => setForm({ ...form, hora: e.target.value })}
+            InputLabelProps={{ shrink: true }}
+            sx={{ width: 170 }}
+          />
+
+          <FormControlLabel
+            control={<Switch checked={form.recorrente} onChange={(e) => setForm({ ...form, recorrente: e.target.checked })} />}
+            label="Recorrente"
+          />
+
+          {form.recorrente ? (
+            <FormGroup row aria-label="Dias da semana">
+              {DIAS_AGENDAMENTO.map((dia) => (
+                <FormControlLabel key={dia.valor} control={<Checkbox checked={form.diasSemana.includes(dia.valor)} onChange={() => alternarDia(dia.valor)} />} label={dia.rotulo} />
+              ))}
+            </FormGroup>
+          ) : (
+            <TextField
+              size="small"
+              type="date"
+              label="Data (terça ou sexta)"
+              value={form.data}
+              onChange={(e) => setForm({ ...form, data: e.target.value })}
+              InputLabelProps={{ shrink: true }}
+              sx={{ width: 200 }}
+            />
+          )}
+
+          <Button variant="contained" color="secondary" onClick={agendar} disabled={salvando || Boolean(erroDoFormulario)}>
+            Agendar
+          </Button>
+        </Box>
+        {erroDoFormulario && (
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+            {erroDoFormulario}
+          </Typography>
+        )}
+        <Alert severity="info" sx={{ mt: 2 }}>
+          Na terça, o período é de sexta a segunda anteriores. Na sexta, de terça a quinta anteriores. É o mesmo dos botões "Terça-feira" e "Sexta-feira" das telas de pagamento.
+        </Alert>
+      </Paper>
+
+      <Paper className="p-24 rounded-2xl mb-24">
+        <Typography className="font-medium text-xl mb-16">Agendamentos</Typography>
+        <TableContainer>
+          <Table size="small" aria-label="Agendamentos">
+            <TableHead>
+              <TableRow>
+                <TableCell>Pagamento</TableCell>
+                <TableCell>Quando</TableCell>
+                <TableCell align="center">Ativo</TableCell>
+                <TableCell align="right" />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {agendamentos.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={4} align="center">
+                    Nenhum agendamento.
+                  </TableCell>
+                </TableRow>
+              )}
+              {agendamentos.map((a) => (
+                <TableRow key={a.id} hover>
+                  <TableCell>{rotuloTipo(a.tipo)}</TableCell>
+                  <TableCell>{descreverAgendamento(a)}</TableCell>
+                  <TableCell align="center">
+                    <Switch checked={a.ativo} onChange={(e) => ativar(a, e.target.checked)} inputProps={{ 'aria-label': `Ativar ${rotuloTipo(a.tipo)}` }} />
+                  </TableCell>
+                  <TableCell align="right">
+                    <Tooltip title="Excluir">
+                      <IconButton onClick={() => setExclusao(a)} aria-label={`Excluir ${rotuloTipo(a.tipo)}`}>
+                        <DeleteOutlineIcon />
+                      </IconButton>
+                    </Tooltip>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </Paper>
+
+      <Paper className="p-24 rounded-2xl">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+          <Typography className="font-medium text-xl">Pagamentos preparados</Typography>
+          <Button size="small" startIcon={<RefreshIcon />} onClick={carregarExecucoes}>
+            Atualizar
+          </Button>
+        </Box>
+        <TableContainer>
+          <Table size="small" aria-label="Pagamentos preparados">
+            <TableHead>
+              <TableRow>
+                <TableCell>Data pagamento</TableCell>
+                <TableCell>Tipo pagamento</TableCell>
+                <TableCell>Status</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {execucoes.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={3} align="center">
+                    Nenhum preparo feito pelo agendador ainda.
+                  </TableCell>
+                </TableRow>
+              )}
+              {execucoes.map((e) => {
+                const status = STATUS_EXECUCAO[e.status] || { rotulo: e.status, cor: 'default' };
+                return (
+                  <TableRow key={e.id} hover>
+                    <TableCell>{formatData(e.dataPagamento)}</TableCell>
+                    <TableCell>{rotuloTipo(e.tipo)}</TableCell>
+                    <TableCell>
+                      <Tooltip title={e.mensagem || (e.periodoInicio ? `Período: ${formatData(e.periodoInicio)} a ${formatData(e.periodoFim)}` : '')}>
+                        <Chip size="small" label={status.rotulo} color={status.cor} variant="outlined" />
+                      </Tooltip>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </Paper>
+
+      <Dialog open={Boolean(exclusao)} onClose={salvando ? undefined : () => setExclusao(null)} fullWidth maxWidth="xs">
+        <DialogTitle>Excluir agendamento</DialogTitle>
+        <DialogContent>
+          {exclusao && (
+            <Typography>
+              Excluir o agendamento de <strong>{rotuloTipo(exclusao.tipo)}</strong> ({descreverAgendamento(exclusao)})? Os preparos já feitos continuam na lista.
+            </Typography>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ display: 'flex', px: 3, pb: 2 }}>
+          <Button onClick={() => setExclusao(null)} disabled={salvando}>
+            Cancelar
+          </Button>
+          <Button variant="contained" color="secondary" onClick={excluir} disabled={salvando}>
+            Excluir
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </div>
+  );
+}

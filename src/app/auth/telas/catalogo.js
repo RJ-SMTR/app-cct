@@ -18,6 +18,7 @@ export const TELAS = [
   tela('pagamentos-consorcios', 'Pagamentos', 'Consórcios', ['pagamentos/consorcios'], authRoles.masterTi),
   tela('pagamentos-modais', 'Pagamentos', 'Modais', ['pagamentos/modais'], authRoles.masterTi),
   tela('pagamentos-guardadores', 'Pagamentos', 'Guardadores', ['pagamentos/guardadores'], authRoles.masterTi),
+  tela('pagamentos-configuracoes', 'Pagamentos', 'Configurações', ['pagamentos/configuracoes'], authRoles.masterTi),
   tela('pagamentos-indevidos', 'Pendências e Regularizações', 'Indevidos de Guardadores', ['pagamentos/indevidos'], authRoles.master),
   tela('pendentes-permissionarios', 'Pendências e Regularizações', 'Pendências de Permissionários', ['pagamentos/pendentes/permissionarios'], authRoles.masterTi),
   tela('pendentes-guardadores', 'Pendências e Regularizações', 'Pendências de Guardadores', ['pagamentos/pendentes/guardadores'], authRoles.masterTi),
