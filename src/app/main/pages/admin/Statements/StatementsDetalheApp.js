@@ -24,8 +24,7 @@ import {
   nomeArquivoExportacao,
   toIsoDate,
 } from './extratoUtils';
-import { tipoConciliacaoDaLinha } from './conciliacaoUtils';
-import ConciliacaoDialog from './ConciliacaoDialog';
+import { rotaConciliacao, tipoConciliacaoDaLinha } from './conciliacaoUtils';
 
 const BUSCA_MINIMA = 2;
 
@@ -134,8 +133,8 @@ export default function StatementsDetalheApp() {
   const [paginacao, setPaginacao] = useState({ page: 0, pageSize: 100 });
   const [carregando, setCarregando] = useState(false);
   const [resultado, setResultado] = useState(VAZIO);
-  const [conciliando, setConciliando] = useState(null);
-  const COLUNAS = useMemo(() => colunas(setConciliando), []);
+  const abrirConciliacao = (linha) => navigate(rotaConciliacao(linha.id, searchParams));
+  const COLUNAS = useMemo(() => colunas(abrirConciliacao), [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
   const filtrosValidos = Boolean(filtros.conta && filtros.dataInicio && filtros.dataFim);
 
   useEffect(() => {
@@ -302,7 +301,7 @@ export default function StatementsDetalheApp() {
               paginationModel={paginacao}
               hideFooter
               disableRowSelectionOnClick
-              onRowClick={({ row }) => tipoConciliacaoDaLinha(row) && setConciliando(row)}
+              onRowClick={({ row }) => tipoConciliacaoDaLinha(row) && abrirConciliacao(row)}
               getRowClassName={({ row }) => (tipoConciliacaoDaLinha(row) ? 'linha-conciliavel' : '')}
               sx={{ '& .linha-conciliavel': { cursor: 'pointer' } }}
               localeText={pt.components.MuiDataGrid.defaultProps.localeText}
@@ -324,7 +323,6 @@ export default function StatementsDetalheApp() {
           />
         </Card>
       )}
-      <ConciliacaoDialog lancamento={conciliando} onClose={() => setConciliando(null)} />
     </Box>
   );
 }

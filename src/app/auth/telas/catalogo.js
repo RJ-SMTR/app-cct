@@ -13,7 +13,7 @@ export const TELAS = [
   tela('guardadores', 'Administrativo', 'Guardadores', ['agentes', 'agentes/:id'], authRoles.agentes),
   tela('ordem-pagamento-permissionario', 'Financeiro', 'Ordens de Pagamento: Permissionário', ['ordem-pagamento/permissionario'], authRoles.ordemPagamento),
   tela('ordem-pagamento-guardador', 'Financeiro', 'Ordens de Pagamento: Guardador', ['ordem-pagamento/guardador'], authRoles.ordemPagamento),
-  tela('extrato-contas', 'Financeiro', 'Extrato', ['extrato-contas', 'extrato-contas/detalhe'], authRoles.commonFinan),
+  tela('extrato-contas', 'Financeiro', 'Extrato', ['extrato-contas', 'extrato-contas/detalhe', 'extrato-contas/conciliacao/:id'], authRoles.commonFinan),
   tela('relatorios', 'Financeiro', 'Relatórios', ['relatorio', 'relatorio/:perfil'], authRoles.admin),
   tela('pagamentos-consorcios', 'Pagamentos', 'Consórcios', ['pagamentos/consorcios'], authRoles.masterTi),
   tela('pagamentos-modais', 'Pagamentos', 'Modais', ['pagamentos/modais'], authRoles.masterTi),
