@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
-import { Alert, Box, Button, Card, Chip, CircularProgress, Grid, InputAdornment, MenuItem, TablePagination, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, Chip, CircularProgress, Grid, IconButton, InputAdornment, MenuItem, TablePagination, TextField, Tooltip, Typography } from '@mui/material';
 import { DataGrid, ptBR as pt } from '@mui/x-data-grid';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import SearchIcon from '@mui/icons-material/Search';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
+import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import dayjs from 'dayjs';
 import { api } from 'app/configs/api/api';
 import { showMessage } from 'app/store/fuse/messageSlice';
@@ -23,6 +24,8 @@ import {
   nomeArquivoExportacao,
   toIsoDate,
 } from './extratoUtils';
+import { tipoConciliacaoDaLinha } from './conciliacaoUtils';
+import ConciliacaoDialog from './ConciliacaoDialog';
 
 const BUSCA_MINIMA = 2;
 
@@ -31,7 +34,31 @@ function authHeaders() {
   return { Authorization: `Bearer ${token}` };
 }
 
-const COLUNAS = [
+/** Colunas do grid; a primeira abre a conciliação das saídas de pagamento e devoluções de TED. */
+const colunas = (abrirConciliacao) => [
+  {
+    field: 'conciliacao',
+    headerName: '',
+    width: 56,
+    sortable: false,
+    filterable: false,
+    disableColumnMenu: true,
+    renderCell: ({ row }) =>
+      tipoConciliacaoDaLinha(row) ? (
+        <Tooltip title={row.tipo === 'C' ? 'Ver o pagamento devolvido' : 'Ver os pagamentos desta saída'}>
+          <IconButton
+            size="small"
+            color="primary"
+            onClick={(event) => {
+              event.stopPropagation();
+              abrirConciliacao(row);
+            }}
+          >
+            <ReceiptLongIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      ) : null,
+  },
   { field: 'data', headerName: 'Data', width: 110, valueFormatter: ({ value }) => formatData(value) },
   {
     field: 'tipo',
@@ -107,6 +134,8 @@ export default function StatementsDetalheApp() {
   const [paginacao, setPaginacao] = useState({ page: 0, pageSize: 100 });
   const [carregando, setCarregando] = useState(false);
   const [resultado, setResultado] = useState(VAZIO);
+  const [conciliando, setConciliando] = useState(null);
+  const COLUNAS = useMemo(() => colunas(setConciliando), []);
   const filtrosValidos = Boolean(filtros.conta && filtros.dataInicio && filtros.dataFim);
 
   useEffect(() => {
@@ -259,6 +288,9 @@ export default function StatementsDetalheApp() {
         <Alert severity="warning">Abra esta tela a partir do dashboard do extrato (faltam conta e período).</Alert>
       ) : (
         <Card sx={{ p: 2 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+            Clique numa saída de pagamentos (PAGAMENTO A FORNECEDOR) ou numa devolução de TED para ver os pagamentos que a compõem.
+          </Typography>
           <Box sx={{ height: 'calc(100vh - 570px)', minHeight: 360 }}>
             <DataGrid
               rows={resultado.itens}
@@ -270,6 +302,9 @@ export default function StatementsDetalheApp() {
               paginationModel={paginacao}
               hideFooter
               disableRowSelectionOnClick
+              onRowClick={({ row }) => tipoConciliacaoDaLinha(row) && setConciliando(row)}
+              getRowClassName={({ row }) => (tipoConciliacaoDaLinha(row) ? 'linha-conciliavel' : '')}
+              sx={{ '& .linha-conciliavel': { cursor: 'pointer' } }}
               localeText={pt.components.MuiDataGrid.defaultProps.localeText}
             />
           </Box>
@@ -289,6 +324,7 @@ export default function StatementsDetalheApp() {
           />
         </Card>
       )}
+      <ConciliacaoDialog lancamento={conciliando} onClose={() => setConciliando(null)} />
     </Box>
   );
 }
