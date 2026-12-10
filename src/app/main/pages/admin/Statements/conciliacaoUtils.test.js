@@ -5,6 +5,8 @@ import {
   filtrarPagamentosConciliacao,
   montarPlanilhaConciliacao,
   nomeArquivoConciliacao,
+  rotaConciliacao,
+  rotaVoltarDaConciliacao,
   tipoConciliacaoDaLinha,
 } from './conciliacaoUtils';
 
@@ -110,5 +112,31 @@ describe('conciliacaoUtils', () => {
         lancamento: { id: 5220, data: '2026-11-10', conta: 'bilhetagem' },
       })
     ).toBe('conciliacao_bilhetagem_2026-11-10_5220.xlsx');
+  });
+});
+
+describe('rotas da tela de conciliação', () => {
+  it('abre a conciliação levando os filtros do detalhamento', () => {
+    const filtros = new URLSearchParams(
+      'conta=bilhetagem&dataInicio=2026-11-10&dataFim=2026-11-13&tipo=D'
+    );
+    expect(rotaConciliacao(42, filtros)).toBe(
+      '/extrato-contas/conciliacao/42?conta=bilhetagem&dataInicio=2026-11-10&dataFim=2026-11-13&tipo=D'
+    );
+    expect(rotaConciliacao(42, new URLSearchParams())).toBe('/extrato-contas/conciliacao/42');
+  });
+
+  it('volta ao detalhamento com os mesmos filtros', () => {
+    const filtros = new URLSearchParams('conta=cett&dataInicio=2026-11-01&dataFim=2026-11-30');
+    expect(rotaVoltarDaConciliacao(filtros, { conta: 'bilhetagem', data: '2026-11-13' })).toBe(
+      '/extrato-contas/detalhe?conta=cett&dataInicio=2026-11-01&dataFim=2026-11-30'
+    );
+  });
+
+  it('aberta por link direto, volta ao dia e à conta do lançamento', () => {
+    expect(
+      rotaVoltarDaConciliacao(new URLSearchParams(), { conta: 'bilhetagem', data: '2026-11-13' })
+    ).toBe('/extrato-contas/detalhe?conta=bilhetagem&dataInicio=2026-11-13&dataFim=2026-11-13');
+    expect(rotaVoltarDaConciliacao(new URLSearchParams(), undefined)).toBe('/extrato-contas');
   });
 });

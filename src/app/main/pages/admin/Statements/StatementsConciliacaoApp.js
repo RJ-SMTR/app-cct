@@ -1,17 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import {
   Alert,
   Box,
   Button,
+  Card,
   Chip,
   CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   Grid,
-  IconButton,
   InputAdornment,
   Table,
   TableBody,
@@ -23,7 +20,7 @@ import {
   Typography,
 } from '@mui/material';
 import { DataGrid, ptBR as pt } from '@mui/x-data-grid';
-import CloseIcon from '@mui/icons-material/Close';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import SearchIcon from '@mui/icons-material/Search';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import { api } from 'app/configs/api/api';
@@ -46,6 +43,7 @@ import {
   descreverMotivo,
   descreverRepagamento,
   filtrarPagamentosConciliacao,
+  rotaVoltarDaConciliacao,
 } from './conciliacaoUtils';
 
 function authHeaders() {
@@ -129,11 +127,14 @@ const COLUNAS = [
 const SITUACOES = ['pago', 'devolvido', 'devolvido_repago', 'rejeitado', 'em_aberto'];
 
 /**
- * Pagamentos que compõem um lançamento do extrato (saída de pagamentos ou devolução de TED), calculados pela API a
- * partir da conta, do dia e do valor (ADR 0024 do api-cct).
+ * Tela com os pagamentos que compõem um lançamento do extrato (saída de pagamentos ou devolução de TED), calculados
+ * pela API a partir da conta, do dia e do valor (ADR 0024 do api-cct). Rota: /extrato-contas/conciliacao/:id.
  */
-export default function ConciliacaoDialog({ lancamento, onClose }) {
+export default function StatementsConciliacaoApp() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const [carregando, setCarregando] = useState(false);
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState(null);
@@ -142,7 +143,6 @@ export default function ConciliacaoDialog({ lancamento, onClose }) {
   const [paginacao, setPaginacao] = useState({ page: 0, pageSize: 100 });
 
   useEffect(() => {
-    if (!lancamento) return undefined;
     let cancelado = false;
     setDados(null);
     setErro(null);
@@ -151,7 +151,7 @@ export default function ConciliacaoDialog({ lancamento, onClose }) {
     setPaginacao({ page: 0, pageSize: 100 });
     setCarregando(true);
     api
-      .get(`extrato/dashboard/conciliacao/${lancamento.id}`, {
+      .get(`extrato/dashboard/conciliacao/${id}`, {
         headers: authHeaders(),
       })
       .then((response) => !cancelado && setDados(response.data))
@@ -164,7 +164,7 @@ export default function ConciliacaoDialog({ lancamento, onClose }) {
     return () => {
       cancelado = true;
     };
-  }, [lancamento]);
+  }, [id]);
 
   const filtrados = useMemo(
     () => filtrarPagamentosConciliacao(dados?.pagamentos, { situacao, busca }),
@@ -186,24 +186,35 @@ export default function ConciliacaoDialog({ lancamento, onClose }) {
     );
   };
 
+  const lancamento = dados?.lancamento;
+  const voltar = () => navigate(rotaVoltarDaConciliacao(searchParams, lancamento));
+
   const escolherSituacao = (s) => {
     setSituacao((atual) => (atual === s ? null : s));
     setPaginacao((atual) => ({ ...atual, page: 0 }));
   };
 
   return (
-    <Dialog open={Boolean(lancamento)} onClose={onClose} fullWidth maxWidth="xl">
-      <DialogTitle className="flex items-center justify-between">
-        <span>
-          {dados?.tipoConciliacao === 'devolucao' || lancamento?.tipo === 'C'
-            ? 'Pagamento devolvido'
-            : 'Pagamentos desta saída'}
-        </span>
-        <IconButton onClick={onClose} aria-label="Fechar">
-          <CloseIcon />
-        </IconButton>
-      </DialogTitle>
-      <DialogContent dividers>
+    <Box className="p-24 pt-10">
+      <Card sx={{ p: 3, mt: 4, mb: 3 }}>
+        <Box className="flex flex-wrap items-center justify-between" sx={{ mb: 2 }}>
+          <Typography variant="h5" className="font-semibold">
+            {lancamento?.tipo === 'C' ? 'Pagamento devolvido' : 'Pagamentos desta saída'}
+          </Typography>
+          <Box className="flex flex-wrap items-center gap-8">
+            <Button
+              variant="outlined"
+              startIcon={<FileDownloadIcon />}
+              disabled={!dados?.pagamentos?.length}
+              onClick={exportar}
+            >
+              Exportar Excel
+            </Button>
+            <Button startIcon={<ArrowBackIcon />} onClick={voltar}>
+              Voltar ao detalhamento
+            </Button>
+          </Box>
+        </Box>
         {lancamento && (
           <Box className="flex flex-wrap items-center gap-8" sx={{ mb: 2 }}>
             <Chip variant="outlined" label={ROTULO_CONTA[lancamento.conta] ?? lancamento.conta} />
@@ -359,7 +370,7 @@ export default function ConciliacaoDialog({ lancamento, onClose }) {
                   <strong>{formatQtd(filtrados.length)}</strong> pagamento(s) ·{' '}
                   <strong>{formatBRL(totalFiltrado)}</strong>
                 </Typography>
-                <Box sx={{ height: 420 }}>
+                <Box sx={{ height: 'calc(100vh - 360px)', minHeight: 420 }}>
                   <DataGrid
                     rows={pagina}
                     columns={COLUNAS}
@@ -389,17 +400,7 @@ export default function ConciliacaoDialog({ lancamento, onClose }) {
             )}
           </>
         )}
-      </DialogContent>
-      <DialogActions>
-        <Button
-          startIcon={<FileDownloadIcon />}
-          disabled={!dados?.pagamentos?.length}
-          onClick={exportar}
-        >
-          Exportar Excel
-        </Button>
-        <Button onClick={onClose}>Fechar</Button>
-      </DialogActions>
-    </Dialog>
+      </Card>
+    </Box>
   );
 }
