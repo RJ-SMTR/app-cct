@@ -1,5 +1,5 @@
 import { utils, writeFile } from 'xlsx-js-style';
-import { formatData } from './extratoUtils';
+import { ROTA_EXTRATO, ROTA_EXTRATO_DETALHE, formatData } from './extratoUtils';
 
 /**
  * Conciliação de um lançamento do extrato com os pagamentos (api-cct `GET extrato/dashboard/conciliacao/:id`, ADR 0024):
@@ -178,3 +178,20 @@ export const nomeArquivoConciliacao = ({ lancamento }) =>
 
 export const baixarPlanilhaConciliacao = (conciliacao) =>
   writeFile(montarPlanilhaConciliacao(conciliacao), nomeArquivoConciliacao(conciliacao));
+
+export const ROTA_CONCILIACAO = '/extrato-contas/conciliacao';
+
+/** Tela da conciliação de um lançamento, levando os filtros do detalhamento para a volta. */
+export function rotaConciliacao(id, filtrosDetalhe) {
+  const query = String(filtrosDetalhe ?? '');
+  return `${ROTA_CONCILIACAO}/${id}${query ? `?${query}` : ''}`;
+}
+
+/** Volta ao detalhamento com os mesmos filtros; aberta por link direto, ao dia e à conta do lançamento. */
+export function rotaVoltarDaConciliacao(filtrosDetalhe, lancamento) {
+  const query = String(filtrosDetalhe ?? '');
+  if (query) return `${ROTA_EXTRATO_DETALHE}?${query}`;
+  if (!lancamento?.conta || !lancamento?.data) return ROTA_EXTRATO;
+  const { conta, data } = lancamento;
+  return `${ROTA_EXTRATO_DETALHE}?conta=${conta}&dataInicio=${data}&dataFim=${data}`;
+}
