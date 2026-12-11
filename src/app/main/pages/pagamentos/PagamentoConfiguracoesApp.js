@@ -32,13 +32,13 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import { api } from 'app/configs/api/api';
 import { showMessage } from 'app/store/fuse/messageSlice';
 import { formatData, mensagemDeErro } from '../auditoria/auditoriaUtils';
-import { DIAS_AGENDAMENTO, descreverAgendamento, ehTercaOuSexta, rotuloTipo, STATUS_EXECUCAO, TIPOS_AGENDAMENTO } from './agendamentoUtils';
+import { DIAS_AGENDAMENTO, descreverAgendamento, ehTercaOuSexta, lerValor, rotuloTipo, STATUS_EXECUCAO, TIPOS_AGENDAMENTO } from './agendamentoUtils';
 
 const authHeaders = () => ({ Authorization: `Bearer ${window.localStorage.getItem('jwt_access_token')}` });
 const BASE = 'pagamentos/configuracoes';
 const INTERVALO_ACOMPANHAMENTO_MS = 10000;
 
-const FORM_INICIAL = { tipo: 'consorcios', hora: '08:00', recorrente: true, diasSemana: [2, 5], data: '' };
+const FORM_INICIAL = { tipo: 'consorcios', hora: '08:00', recorrente: true, diasSemana: [2, 5], data: '', descontarIndevido: false, valorDesconto: '100' };
 
 export default function PagamentoConfiguracoesApp() {
   const dispatch = useDispatch();
@@ -77,7 +77,11 @@ export default function PagamentoConfiguracoesApp() {
     return () => clearInterval(timer);
   }, [preparando, carregarExecucoes]);
 
+  const ehGuardadores = form.tipo === 'guardadores';
+  const descontando = ehGuardadores && form.descontarIndevido;
+
   const erroDoFormulario = useMemo(() => {
+    if (form.tipo === 'guardadores' && form.descontarIndevido && !(lerValor(form.valorDesconto) >= 0.01)) return 'Informe o valor máximo do desconto (ex.: 100,00).';
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(form.hora)) return 'Informe o horário.';
     if (form.recorrente) return form.diasSemana.length === 0 ? 'Escolha ao menos um dia.' : '';
     if (!form.data) return 'Informe a data.';
@@ -90,7 +94,13 @@ export default function PagamentoConfiguracoesApp() {
   const agendar = async () => {
     setSalvando(true);
     try {
-      const corpo = { tipo: form.tipo, hora: form.hora, recorrente: form.recorrente, ...(form.recorrente ? { diasSemana: form.diasSemana } : { data: form.data }) };
+      const corpo = {
+        tipo: form.tipo,
+        hora: form.hora,
+        recorrente: form.recorrente,
+        ...(form.recorrente ? { diasSemana: form.diasSemana } : { data: form.data }),
+        ...(descontando ? { descontarIndevido: true, valorDescontoIndevido: lerValor(form.valorDesconto) } : {}),
+      };
       const { data } = await api.post(`${BASE}/agendamentos`, corpo, { headers: authHeaders() });
       setAgendamentos(data);
       setForm(FORM_INICIAL);
@@ -175,6 +185,24 @@ export default function PagamentoConfiguracoesApp() {
               InputLabelProps={{ shrink: true }}
               sx={{ width: 200 }}
             />
+          )}
+
+          {ehGuardadores && (
+            <>
+              <FormControlLabel
+                control={<Checkbox checked={form.descontarIndevido} onChange={(e) => setForm({ ...form, descontarIndevido: e.target.checked })} />}
+                label="Descontar pagamentos indevidos"
+              />
+              <TextField
+                size="small"
+                label="Máximo por indevido (R$)"
+                value={form.valorDesconto}
+                onChange={(e) => setForm({ ...form, valorDesconto: e.target.value })}
+                disabled={!form.descontarIndevido}
+                inputProps={{ inputMode: 'decimal' }}
+                sx={{ width: 200 }}
+              />
+            </>
           )}
 
           <Button variant="contained" color="secondary" onClick={agendar} disabled={salvando || Boolean(erroDoFormulario)}>
