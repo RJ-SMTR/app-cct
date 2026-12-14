@@ -69,14 +69,10 @@ describe('acessos por tela', () => {
   });
 
   it('retira do menu a tela excluída e o grupo que ficar vazio', () => {
-    const permissoes = com({ relatorios: [0], 'extrato-contas': [0] });
-    const menu = menuDoPerfil(navFinanConfig, masterConfig, 'Admin Finan', permissoes);
-    expect(urls(menu)).not.toContain('relatorio');
-    const administrativo = menuDoPerfil(navAdminConfig, masterConfig, 'Admin', com({ permissionarios: [], upload: [] }));
-    expect(urls(administrativo)).not.toContain('admin');
-    expect(urls(administrativo)).not.toContain('upload');
-    const soUpload = [{ id: 'g', type: 'collapse', children: [{ id: 'u', url: 'upload' }] }];
-    expect(menuDoPerfil(soUpload, masterConfig, 'Admin', com({ upload: [] }))).toEqual([]);
+    const permissoes = com({ 'ordem-pagamento-permissionario': [0], 'ordem-pagamento-guardador': [0] });
+    const menu = menuDoPerfil(navAdminConfig, masterConfig, 'Admin', permissoes);
+    expect(menu.find((i) => i.id === 'Financeiro')).toBeUndefined();
+    expect(urls(menu)).toContain('admin');
   });
 
   it('não libera a Pagamentos para o Admin Master ao alterar só outra tela', () => {

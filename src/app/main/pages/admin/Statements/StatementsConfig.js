@@ -3,6 +3,7 @@ import { authRoles } from 'src/app/auth';
 
 const StatementsAppLazy = lazy(() => import('./StatementsApp'));
 const StatementsDetalheAppLazy = lazy(() => import('./StatementsDetalheApp'));
+const StatementsConciliacaoAppLazy = lazy(() => import('./StatementsConciliacaoApp'));
 
 const StatementsConfig = {
     settings: {
@@ -23,6 +24,10 @@ const StatementsConfig = {
         {
             path: 'extrato-contas/detalhe',
             element: <StatementsDetalheAppLazy />,
+        },
+        {
+            path: 'extrato-contas/conciliacao/:id',
+            element: <StatementsConciliacaoAppLazy />,
         },
     ],
 };

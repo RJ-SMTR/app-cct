@@ -6,6 +6,9 @@ export default function PagamentoGuardadoresPendentesApp() {
     <PagamentoRemessaPage
       title="Pendentes - Guardadores"
       apiBasePath="/pagamentos/pendentes/guardadores"
+      permitirFavorecido
+      permitirConsulta
+      pessoa="guardador"
       nomeColuna="Tipo"
       comBuscaPorNome
       permitirEdicaoValorBi

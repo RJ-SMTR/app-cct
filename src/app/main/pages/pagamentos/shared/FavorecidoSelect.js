@@ -8,8 +8,8 @@ function rotulo(favorecido) {
   return [favorecido.nome, favorecido.cpfCnpj, favorecido.permitCode].filter(Boolean).join(' — ');
 }
 
-// Escolha de um permissionário (por nome, CPF/CNPJ ou código) para preparar a remessa somente dele. Vazio = todos.
-export default function FavorecidoSelect({ url, headers, value, onChange, disabled }) {
+// Escolha de uma pessoa, permissionário ou guardador (por nome, CPF/CNPJ ou código) para preparar a remessa somente dele. Vazio = todos.
+export default function FavorecidoSelect({ url, headers, value, onChange, disabled, pessoa = 'permissionário' }) {
   const [texto, setTexto] = useState('');
   const [opcoes, setOpcoes] = useState([]);
   const [carregando, setCarregando] = useState(false);
@@ -50,7 +50,7 @@ export default function FavorecidoSelect({ url, headers, value, onChange, disabl
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [texto, url, value]);
 
-  let semOpcoes = 'Nenhum permissionário encontrado';
+  let semOpcoes = `Nenhum ${pessoa} encontrado`;
   if (texto.trim().length < MINIMO_BUSCA) semOpcoes = `Digite ao menos ${MINIMO_BUSCA} caracteres`;
   if (falhou) semOpcoes = 'Erro ao buscar. Tente novamente.';
 
@@ -78,7 +78,7 @@ export default function FavorecidoSelect({ url, headers, value, onChange, disabl
       renderInput={(params) => (
         <TextField
           {...params}
-          label="Permissionário (opcional)"
+          label={`${pessoa.charAt(0).toUpperCase()}${pessoa.slice(1)} (opcional)`}
           placeholder="Nome, CPF/CNPJ ou código"
         />
       )}

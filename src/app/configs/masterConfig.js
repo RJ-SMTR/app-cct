@@ -74,7 +74,7 @@ const masterConfig = [
         children: [
             {
                 id: 'ordem-pagamento-component',
-                auth: authRoles.masterTi,
+                auth: authRoles.ordemPagamento,
                 title: 'Ordens de Pagamento',
                 translate: 'Ordens de Pagamento',
                 type: 'collapse',
