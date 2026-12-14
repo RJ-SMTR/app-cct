@@ -1,6 +1,6 @@
 import { Card, Modal, Box, Typography } from "@mui/material"
 import _ from '@lodash';
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from 'react-hook-form';
 import TextField from '@mui/material/TextField';
 import FuseSvgIcon from '@fuse/core/FuseSvgIcon';
@@ -14,6 +14,8 @@ import { format, isValid, parseISO } from "date-fns";
 import { useSelector } from "react-redux";
 import { selectUser } from "app/store/userSlice";
 import { getBankDataDateInfo } from "../../../profile/formCards/bankDataDateInfo";
+import { getChangedFields, getPermitCodeErrorMessage } from "../../../profile/formCards/personalInfoChanges";
+import { isAdminUser } from "src/app/auth/utils/accessUtils";
 import { ExtratoBancarioButton } from "src/app/main/components/ExtratoBancario";
 
 
@@ -33,8 +35,8 @@ const style = {
 
 export function PersonalInfo({ user }) {
     const loggedUser = useSelector(selectUser);
-    // Só master (0) e master_ti (7) alteram o código de permissão.
-    const canEditPermitCode = [0, 7].includes(Number(loggedUser?.role?.id ?? loggedUser?.role));
+    // Dados cadastrais de terceiros: qualquer administrador altera todos.
+    const canEdit = isAdminUser(loggedUser);
     const [isEditable, setIsEditable] = useState(false)
     const [saved, setSaved] = useState(false)
     const [open, setOpen] = useState(false);
@@ -42,12 +44,15 @@ export function PersonalInfo({ user }) {
     const handleClose = () => setOpen(false);
 
 
-    const { handleSubmit, control, formState, setError, clearErrors } = useForm({
-        defaultValues: {
-            email: user.email,
-            permitCode: user.permitCode ?? '',
-        },
-    });
+    const defaultValues = {
+        permitCode: user.permitCode ?? '',
+        fullName: user.fullName ?? '',
+        email: user.email ?? '',
+        phone: user.phone ?? '',
+    };
+    // O que está gravado: parte do cadastro recebido e é atualizado a cada salvamento.
+    const savedValues = useRef(defaultValues);
+    const { handleSubmit, control, formState, setError, clearErrors, reset } = useForm({ defaultValues });
     const { isValid, errors } = formState;
     const [permitCodeHistory, setPermitCodeHistory] = useState([]);
 
@@ -61,16 +66,26 @@ export function PersonalInfo({ user }) {
     useEffect(() => { loadPermitCodeHistory(); }, [user.id]);
     
     function onSubmit(formData) {
+        const changes = getChangedFields(formData, savedValues.current);
+        if (Object.keys(changes).length === 0) {
+            setIsEditable(false)
+            return undefined;
+        }
+        if ('fullName' in changes && !String(changes.fullName).trim()) {
+            setError('fullName', { message: 'Informe o nome' });
+            return undefined;
+        }
         const token = window.localStorage.getItem('jwt_access_token');
         if(JwtService.isAuthTokenValid(token)){
             return new Promise((resolve, reject) => {
                 api.patch(`users/${user.id}`,
-                    formData, {
+                    changes, {
                     headers: { "Authorization": `Bearer ${token}` },
                 }
                 )
                     .then((response) => {
                         resolve(response.data)
+                        savedValues.current = { ...savedValues.current, ...changes }
                         setIsEditable(false)
                         loadPermitCodeHistory()
                     })
@@ -79,7 +94,7 @@ export function PersonalInfo({ user }) {
                         reject(errors)
                         if (errors.permitCode) {
                             setError('permitCode', {
-                                message: "Código de permissão já está sendo usado por outro permissionário.",
+                                message: getPermitCodeErrorMessage(errors.permitCode),
                             });
                         }
                         if (errors.email) {
@@ -100,14 +115,18 @@ export function PersonalInfo({ user }) {
 
     }
     function clear() {
+        reset(savedValues.current)
         setIsEditable(false)
         handleOpen()
 
     }
     const renderButton = () => {
+        if (!canEdit) {
+            return null;
+        }
         if (!isEditable) {
             return (
-                <button className='rounded p-3 uppercase text-white bg-[#0DB1E3] h-[27px] min-h-[27px] font-medium px-12' onClick={() => { setIsEditable(true), setSaved(false) }}>
+                <button type="button" className='rounded p-3 uppercase text-white bg-[#0DB1E3] h-[27px] min-h-[27px] font-medium px-12' onClick={() => { setIsEditable(true), setSaved(false) }}>
                     Editar
                 </button>
             );
@@ -185,10 +204,10 @@ export function PersonalInfo({ user }) {
                                 label="Código de Permissão"
                                 type="string"
                                 variant="outlined"
-                                disabled={!isEditable || !canEditPermitCode}
+                                disabled={!isEditable || !canEdit}
                                 fullWidth
                                 error={!!errors.permitCode}
-                                helperText={errors?.permitCode?.message || (isEditable && canEditPermitCode ?'Ao alterar, o código atual é guardado no histórico e continua vinculado a este usuário.' : undefined)}
+                                helperText={errors?.permitCode?.message || (isEditable && canEdit ?'Ao alterar, o código atual é guardado no histórico e continua vinculado a este usuário.' : undefined)}
                             />
                         )}
                     />
@@ -197,14 +216,21 @@ export function PersonalInfo({ user }) {
                             Códigos anteriores: {permitCodeHistory.map((h) => `${h.permitCode} (até ${format(parseISO(String(h.createdAt)), 'dd/MM/yyyy')})`).join(', ')}
                         </Typography>
                     )}
-                    <TextField
-                        className="mb-24"
-                        label="Nome"
-                        type="string"
-                        variant="outlined"
-                        disabled
-                        value={user.fullName}
-                        fullWidth
+                    <Controller
+                        name="fullName"
+                        control={control}
+                        render={({ field }) => (
+                            <TextField
+                                {...field}
+                                className="mb-24"
+                                label="Nome"
+                                variant="outlined"
+                                disabled={!isEditable}
+                                fullWidth
+                                error={!!errors.fullName}
+                                helperText={errors?.fullName?.message}
+                            />
+                        )}
                     />
                     <Controller
                         name="email"
@@ -225,13 +251,21 @@ export function PersonalInfo({ user }) {
                         )}
                     
                     />
-                    <TextField
-                        disabled
-                        className="mb-24"
-                        label="Celular"
-                        variant="outlined"
-                        fullWidth
-                        value={user.phone}
+                    <Controller
+                        name="phone"
+                        control={control}
+                        render={({ field }) => (
+                            <TextField
+                                {...field}
+                                className="mb-24"
+                                label="Celular"
+                                variant="outlined"
+                                disabled={!isEditable}
+                                fullWidth
+                                error={!!errors.phone}
+                                helperText={errors?.phone?.message}
+                            />
+                        )}
                     />
                 </form>
             </Card>
