@@ -61,6 +61,12 @@ describe('acessos por tela', () => {
     expect(urls(menu)).not.toContain('pagamentos/consorcios');
   });
 
+  it('Descontos: só a TI por padrão, e aparece no menu de quem recebe acesso', () => {
+    expect(perfisDaTela(tela('pagamentos-descontos'), com({}))).toEqual(['Admin Master TI']);
+    expect(urls(menuDoPerfil(navAdminConfig, masterConfig, 'Admin', com({})))).not.toContain('pagamentos/descontos');
+    expect(urls(menuDoPerfil(navAdminConfig, masterConfig, 'Admin', com({ 'pagamentos-descontos': [1] })))).toContain('pagamentos/descontos');
+  });
+
   it('junta a tela concedida ao grupo que o menu já tem', () => {
     const menu = menuDoPerfil(navFinanConfig, masterConfig, 'Aprovador financeiro', com({ relatorios: [4] }));
     const financeiro = menu.filter((i) => i.id === 'Financeiro');

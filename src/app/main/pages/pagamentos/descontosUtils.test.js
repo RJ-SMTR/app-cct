@@ -1,6 +1,24 @@
-import { CONSORCIOS_DESCONTO, cicloDoDia, corpoDoDesconto, descreverQuantia, erroDoEncerramento, errosDoDesconto, proximaMudanca, resumoDescontos, rotuloVigencia } from './descontosUtils';
+import {
+  CONSORCIOS_DESCONTO,
+  cicloDoDia,
+  corpoDoDesconto,
+  descreverQuantia,
+  erroDoEncerramento,
+  errosDoDesconto,
+  proximaMudanca,
+  resumoDescontos,
+  rotuloVigencia,
+} from './descontosUtils';
 
-const VALIDO = { consorcio: 'Intersul', efeito: 'retido', forma: 'percentual', quantia: 5, descritivo: 'Desconto judicial', cicloInicio: '2026-12-18', cicloFim: '' };
+const VALIDO = {
+  consorcio: 'Intersul',
+  efeito: 'retido',
+  forma: 'percentual',
+  quantia: 5,
+  descritivo: 'Desconto judicial',
+  cicloInicio: '2026-12-18',
+  cicloFim: '',
+};
 const semNbsp = (texto) => texto.replace(/\s/g, ' ');
 
 describe('errosDoDesconto', () => {
@@ -22,9 +40,12 @@ describe('errosDoDesconto', () => {
     expect(campos({ forma: 'valor', quantia })).toEqual(['quantia']);
   });
 
-  it.each(['', '   ', 'a'.repeat(201)])('recusa descritivo vazio ou com mais de 200 caracteres', (descritivo) => {
-    expect(campos({ descritivo })).toEqual(['descritivo']);
-  });
+  it.each(['', '   ', 'a'.repeat(201)])(
+    'recusa descritivo vazio ou com mais de 200 caracteres',
+    (descritivo) => {
+      expect(campos({ descritivo })).toEqual(['descritivo']);
+    }
+  );
 
   it('exige consórcio e ciclo inicial', () => {
     expect(campos({ consorcio: '', cicloInicio: '' })).toEqual(['consorcio', 'cicloInicio']);
@@ -61,7 +82,16 @@ describe('ciclo de pagamento', () => {
 
 describe('textos da lista', () => {
   it('a lista tem os oito consórcios da conta Bilhetagem', () => {
-    expect(CONSORCIOS_DESCONTO).toEqual(['GTU', 'Intersul', 'Internorte', 'MobiRio', 'Santa Cruz', 'Transcarioca', 'TUSE', 'VLT']);
+    expect(CONSORCIOS_DESCONTO).toEqual([
+      'GTU',
+      'Intersul',
+      'Internorte',
+      'MobiRio',
+      'Santa Cruz',
+      'Transcarioca',
+      'TUSE',
+      'VLT',
+    ]);
   });
 
   it('descreve a quantia', () => {
@@ -72,15 +102,29 @@ describe('textos da lista', () => {
 
   it('a vigência vai até o último dia do último ciclo', () => {
     expect(rotuloVigencia({ cicloInicio: '2026-12-15', cicloFim: null })).toBe('Desde 15/12/2026');
-    expect(rotuloVigencia({ cicloInicio: '2026-12-15', cicloFim: '2026-12-18' })).toBe('15/12/2026 a 21/12/2026');
-    expect(rotuloVigencia({ cicloInicio: '2026-12-18', cicloFim: null, encerrado: true })).toBe('Encerrado a partir de 18/12/2026');
+    expect(rotuloVigencia({ cicloInicio: '2026-12-15', cicloFim: '2026-12-18' })).toBe(
+      '15/12/2026 a 21/12/2026'
+    );
+    expect(rotuloVigencia({ cicloInicio: '2026-12-18', cicloFim: null, encerrado: true })).toBe(
+      'Encerrado a partir de 18/12/2026'
+    );
   });
 
   it('avisa a mudança já programada para um desconto vigente', () => {
-    const vigente = { id: 1, forma: 'percentual', quantia: 5, cicloInicio: '2026-12-01', encerrado: false };
+    const vigente = {
+      id: 1,
+      forma: 'percentual',
+      quantia: 5,
+      cicloInicio: '2026-12-01',
+      encerrado: false,
+    };
     expect(proximaMudanca({ ...vigente, vigente })).toBe('');
-    expect(proximaMudanca({ ...vigente, id: 2, quantia: 6, cicloInicio: '2026-12-18', vigente })).toBe('Muda para 6% a partir de 18/12/2026');
-    expect(proximaMudanca({ ...vigente, id: 2, cicloInicio: '2026-12-18', encerrado: true, vigente })).toBe('Encerra a partir de 18/12/2026');
+    expect(
+      proximaMudanca({ ...vigente, id: 2, quantia: 6, cicloInicio: '2026-12-18', vigente })
+    ).toBe('Muda para 6% a partir de 18/12/2026');
+    expect(
+      proximaMudanca({ ...vigente, id: 2, cicloInicio: '2026-12-18', encerrado: true, vigente })
+    ).toBe('Encerra a partir de 18/12/2026');
     expect(proximaMudanca({ ...vigente, vigente: null })).toBe('');
   });
 
@@ -89,7 +133,9 @@ describe('textos da lista', () => {
       { descritivo: 'Débito autorizado', efeito: 'debito_a_parte', valor: 5000 },
       { descritivo: 'Desconto judicial', efeito: 'retido', valor: 1000 },
     ];
-    expect(semNbsp(resumoDescontos(descontos))).toBe('Débito autorizado (débito à parte): R$ 5.000,00 · Desconto judicial: R$ 1.000,00');
+    expect(semNbsp(resumoDescontos(descontos))).toBe(
+      'Débito autorizado (débito à parte): R$ 5.000,00 · Desconto judicial: R$ 1.000,00'
+    );
     expect(resumoDescontos(undefined)).toBe('');
   });
 });

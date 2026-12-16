@@ -150,6 +150,14 @@ const masterConfig = [
                 url: 'pagamentos/guardadores',
             },
             {
+                id: 'pagamentos-descontos-component',
+                title: 'Descontos',
+                translate: 'Descontos',
+                type: 'item',
+                icon: 'heroicons-outline:receipt-tax',
+                url: 'pagamentos/descontos',
+            },
+            {
                 id: 'pagamentos-configuracoes-component',
                 title: 'Configurações',
                 translate: 'Configurações',
