@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
-import { toIsoDate } from './dashboardPagamentosUtils';
+import { descreverQuantia } from '../pagamentos/descontosUtils';
+import { formatBRL, toIsoDate } from './dashboardPagamentosUtils';
 
 /** Modo "Próximo pagamento" do Dashboard de Pagamentos (na URL: `?modo=proximo`). */
 export const MODO_PROXIMO = 'proximo';
@@ -52,40 +53,36 @@ export const percentualAgrupado = ({ total, agrupado }) => {
 export const contaBancaria = ({ agencia, numeroConta }) =>
   agencia && numeroConta ? `Ag ${agencia} · CC ${numeroConta}` : null;
 
-const emCentavos = (valor) => Math.round((Number(valor) || 0) * 100);
-
 /**
- * Prévia da edição de desconto: a partir do valor do consórcio/modal no ciclo e do valor final digitado, o desconto
- * em R$ e o percentual que a API vai gravar (e aplicar nos ciclos seguintes). `erro` quando o valor não pode ser salvo.
+ * "Desconto judicial: −5% (R$ 5.000,00)". O débito à parte não leva sinal: sai da remessa, mas a conta ainda precisa
+ * ter o valor. `valor` nulo: o desconto está cadastrado, mas nada foi descontado neste ciclo.
  */
-export const previaDesconto = (total, valorFinal) => {
-  const totalCentavos = emCentavos(total);
-  if (valorFinal === null || valorFinal === undefined || valorFinal === '') {
-    return { desconto: 0, percentual: 0, erro: 'Informe o valor final.' };
+export const descricaoDesconto = ({ descritivo, efeito, forma, quantia, valor }) => {
+  const semValor = valor === null || valor === undefined;
+  const reais = semValor ? 'não aplicado' : formatBRL(valor);
+  if (efeito === 'debito_a_parte') {
+    return `${descritivo}: ${
+      forma === 'percentual' ? `${descreverQuantia({ forma, quantia })} (${reais})` : reais
+    }, débito à parte`;
   }
-  const finalCentavos = emCentavos(valorFinal);
-  if (totalCentavos <= 0) {
-    return { desconto: 0, percentual: 0, erro: 'Sem valor neste ciclo.' };
-  }
-  if (finalCentavos < 0 || finalCentavos > totalCentavos) {
-    return {
-      desconto: 0,
-      percentual: 0,
-      erro: 'O valor final deve ficar entre zero e o valor do ciclo.',
-    };
-  }
-  const descontoCentavos = totalCentavos - finalCentavos;
-  return {
-    desconto: descontoCentavos / 100,
-    percentual: (descontoCentavos * 100) / totalCentavos,
-    erro: null,
-  };
+  if (forma === 'percentual')
+    return `${descritivo}: −${descreverQuantia({ forma, quantia })} (${reais})`;
+  return `${descritivo}: ${semValor ? reais : `−${reais}`}`;
 };
-
-const percentualFmt = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 4 });
-
-/** "5%", "4,9876%": até 4 casas, sem zeros à direita. */
-export const formatPercentual = (percentual) => `${percentualFmt.format(Number(percentual) || 0)}%`;
 
 /** Quanto precisa ter, já com os descontos (respostas antigas da API não trazem `totalComDesconto`). */
 export const totalComDesconto = (item) => Number(item?.totalComDesconto ?? item?.total) || 0;
+
+/** Parcelas que separam o total das ordens do valor necessário na conta; vazio quando não há diferença. */
+export const resumoDescontoConta = ({ total, desconto, grupos }) => {
+  const foraDaRemessa = (grupos ?? [])
+    .filter((g) => g.foraDaRemessa)
+    .reduce((soma, g) => soma + Number(g.total), 0);
+  const parcelas = [
+    [Number(desconto) || 0, 'de desconto'],
+    [foraDaRemessa, 'fora da remessa'],
+  ]
+    .filter(([valor]) => valor > 0)
+    .map(([valor, rotulo]) => ` − ${formatBRL(valor)} ${rotulo}`);
+  return parcelas.length ? `${formatBRL(total)} sem desconto${parcelas.join('')}` : '';
+};
