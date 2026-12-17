@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
+import { Link } from 'react-router-dom';
 import {
   Alert,
   Box,
@@ -28,11 +29,12 @@ import {
   Typography,
 } from '@mui/material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import EditIcon from '@mui/icons-material/Edit';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import { api } from 'app/configs/api/api';
 import { showMessage } from 'app/store/fuse/messageSlice';
 import { formatData, mensagemDeErro } from '../auditoria/auditoriaUtils';
-import { DIAS_AGENDAMENTO, descreverAgendamento, ehTercaOuSexta, lerValor, rotuloTipo, STATUS_EXECUCAO, TIPOS_AGENDAMENTO } from './agendamentoUtils';
+import { DIAS_AGENDAMENTO, descreverAgendamento, ehTercaOuSexta, formularioDe, lerValor, linkDoPagamento, rotuloTipo, STATUS_EXECUCAO, TIPOS_AGENDAMENTO } from './agendamentoUtils';
 
 const authHeaders = () => ({ Authorization: `Bearer ${window.localStorage.getItem('jwt_access_token')}` });
 const BASE = 'pagamentos/configuracoes';
@@ -47,6 +49,8 @@ export default function PagamentoConfiguracoesApp() {
   const [carregando, setCarregando] = useState(true);
   const [form, setForm] = useState(FORM_INICIAL);
   const [salvando, setSalvando] = useState(false);
+  const [editando, setEditando] = useState(null); // id do agendamento no formulário
+  const formulario = useRef(null);
   const [exclusao, setExclusao] = useState(null);
 
   const falhou = useCallback((error, padrao) => dispatch(showMessage({ message: mensagemDeErro(error, padrao), variant: 'error' })), [dispatch]);
@@ -91,6 +95,17 @@ export default function PagamentoConfiguracoesApp() {
   const alternarDia = (dia) =>
     setForm((atual) => ({ ...atual, diasSemana: atual.diasSemana.includes(dia) ? atual.diasSemana.filter((d) => d !== dia) : [...atual.diasSemana, dia] }));
 
+  const editar = (agendamento) => {
+    setEditando(agendamento.id);
+    setForm(formularioDe(agendamento, FORM_INICIAL));
+    formulario.current?.scrollIntoView?.({ behavior: 'smooth' });
+  };
+
+  const cancelarEdicao = () => {
+    setEditando(null);
+    setForm(FORM_INICIAL);
+  };
+
   const agendar = async () => {
     setSalvando(true);
     try {
@@ -101,9 +116,11 @@ export default function PagamentoConfiguracoesApp() {
         ...(form.recorrente ? { diasSemana: form.diasSemana } : { data: form.data }),
         ...(descontando ? { descontarIndevido: true, valorDescontoIndevido: lerValor(form.valorDesconto) } : {}),
       };
-      const { data } = await api.post(`${BASE}/agendamentos`, corpo, { headers: authHeaders() });
+      const { data } = editando
+        ? await api.put(`${BASE}/agendamentos/${editando}`, corpo, { headers: authHeaders() })
+        : await api.post(`${BASE}/agendamentos`, corpo, { headers: authHeaders() });
       setAgendamentos(data);
-      setForm(FORM_INICIAL);
+      cancelarEdicao();
       dispatch(showMessage({ message: 'Agendamento salvo.', variant: 'success' }));
     } catch (error) {
       falhou(error, 'Não foi possível salvar o agendamento.');
@@ -126,6 +143,7 @@ export default function PagamentoConfiguracoesApp() {
     try {
       const { data } = await api.delete(`${BASE}/agendamentos/${exclusao.id}`, { headers: authHeaders() });
       setAgendamentos(data);
+      if (exclusao.id === editando) cancelarEdicao();
       setExclusao(null);
     } catch (error) {
       falhou(error, 'Não foi possível excluir o agendamento.');
@@ -140,11 +158,11 @@ export default function PagamentoConfiguracoesApp() {
     <div className="p-24 pt-10">
       <Typography className="font-medium text-3xl mb-8">Pagamentos - Configurações</Typography>
       <Typography color="text.secondary" className="mb-24">
-        Programe o preparo de cada pagamento para rodar sozinho. O sistema só prepara: gerar a remessa e enviar ao banco continuam manuais.
+        Programe o preparo de cada pagamento para rodar sozinho. O sistema prepara os pagamentos e gera o arquivo; conferir e enviar ao banco continuam manuais.
       </Typography>
 
-      <Paper className="p-24 rounded-2xl mb-24">
-        <Typography className="font-medium text-xl mb-16">Novo agendamento</Typography>
+      <Paper ref={formulario} className="p-24 rounded-2xl mb-24">
+        <Typography className="font-medium text-xl mb-16">{editando ? 'Editar agendamento' : 'Novo agendamento'}</Typography>
         <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'flex-start' }}>
           <TextField select size="small" label="Pagamento" value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })} sx={{ minWidth: 220 }}>
             {TIPOS_AGENDAMENTO.map((t) => (
@@ -206,8 +224,13 @@ export default function PagamentoConfiguracoesApp() {
           )}
 
           <Button variant="contained" color="secondary" onClick={agendar} disabled={salvando || Boolean(erroDoFormulario)}>
-            Agendar
+            {editando ? 'Salvar alterações' : 'Agendar'}
           </Button>
+          {editando && (
+            <Button onClick={cancelarEdicao} disabled={salvando}>
+              Cancelar
+            </Button>
+          )}
         </Box>
         {erroDoFormulario && (
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
@@ -247,6 +270,11 @@ export default function PagamentoConfiguracoesApp() {
                     <Switch checked={a.ativo} onChange={(e) => ativar(a, e.target.checked)} inputProps={{ 'aria-label': `Ativar ${rotuloTipo(a.tipo)}` }} />
                   </TableCell>
                   <TableCell align="right">
+                    <Tooltip title="Editar">
+                      <IconButton onClick={() => editar(a)} aria-label={`Editar ${rotuloTipo(a.tipo)}`}>
+                        <EditIcon />
+                      </IconButton>
+                    </Tooltip>
                     <Tooltip title="Excluir">
                       <IconButton onClick={() => setExclusao(a)} aria-label={`Excluir ${rotuloTipo(a.tipo)}`}>
                         <DeleteOutlineIcon />
@@ -274,18 +302,20 @@ export default function PagamentoConfiguracoesApp() {
                 <TableCell>Data pagamento</TableCell>
                 <TableCell>Tipo pagamento</TableCell>
                 <TableCell>Status</TableCell>
+                <TableCell align="right" />
               </TableRow>
             </TableHead>
             <TableBody>
               {execucoes.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={3} align="center">
+                  <TableCell colSpan={4} align="center">
                     Nenhum preparo feito pelo agendador ainda.
                   </TableCell>
                 </TableRow>
               )}
               {execucoes.map((e) => {
                 const status = STATUS_EXECUCAO[e.status] || { rotulo: e.status, cor: 'default' };
+                const link = linkDoPagamento(e);
                 return (
                   <TableRow key={e.id} hover>
                     <TableCell>{formatData(e.dataPagamento)}</TableCell>
@@ -294,6 +324,13 @@ export default function PagamentoConfiguracoesApp() {
                       <Tooltip title={e.mensagem || (e.periodoInicio ? `Período: ${formatData(e.periodoInicio)} a ${formatData(e.periodoFim)}` : '')}>
                         <Chip size="small" label={status.rotulo} color={status.cor} variant="outlined" />
                       </Tooltip>
+                    </TableCell>
+                    <TableCell align="right">
+                      {link && (
+                        <Button size="small" component={Link} to={link}>
+                          {e.status === 'gerado' ? 'Conferir e enviar' : 'Abrir pagamento'}
+                        </Button>
+                      )}
                     </TableCell>
                   </TableRow>
                 );

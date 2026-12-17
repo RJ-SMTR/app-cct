@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
+  Alert,
   Backdrop,
   Box,
   Button,
@@ -123,7 +125,15 @@ export default function PagamentoRemessaPage({
 }) {
   const dispatch = useDispatch();
   const [dateRange, setDateRange] = useState([]);
-  const [gratuidade, setGratuidade] = useState(false);
+  // O link de Pagamentos > Configurações abre a tela já no modo certo e com o arquivo para conferir (?conferir=1&gratuidade=0|1).
+  const { search } = useLocation();
+  const [aberturaAgendada] = useState(() => new URLSearchParams(search));
+  const conferirArquivo = aberturaAgendada.has('conferir');
+  const [gratuidade, setGratuidade] = useState(() => permitirGratuidade && aberturaAgendada.get('gratuidade') === '1');
+  // Telas com um só caminho para os dois modos (Modais): o servidor precisa saber qual está marcado.
+  const porModo = permitirGratuidade && !apiBasePathGratuidade;
+  const modo = porModo ? { gratuidade } : {};
+  const paramsDoModo = porModo ? { gratuidade } : undefined;
   const [favorecido, setFavorecido] = useState(null);
   const [consulta, setConsulta] = useState(null); // { linhas, aviso }
   const [isConsultando, setIsConsultando] = useState(false);
@@ -196,7 +206,7 @@ export default function PagamentoRemessaPage({
     api
       .get(`${base}/preparados`, {
         headers: authHeaders(),
-        params: { page: pageModel.page + 1, pageSize: pageModel.pageSize, busca: buscaDebounced || undefined },
+        params: { page: pageModel.page + 1, pageSize: pageModel.pageSize, busca: buscaDebounced || undefined, ...modo },
       })
       .then((response) => {
         if (!isMountedRef.current) return;
@@ -221,14 +231,25 @@ export default function PagamentoRemessaPage({
     if (!paginaNoServidor) return;
     buscarPagina(paginationModel);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paginaNoServidor, paginationModel.page, paginationModel.pageSize, buscaDebounced]);
+  }, [paginaNoServidor, paginationModel.page, paginationModel.pageSize, buscaDebounced, porModo && gratuidade]);
+
+  // Trocar o modo descarta o arquivo na tela, que era do outro.
+  useEffect(() => {
+    if (porModo) setCnabPreview([]);
+  }, [porModo, gratuidade]);
+
+  // Veio do agendamento: já mostra o arquivo (só leitura; o envio continua pedindo a senha).
+  useEffect(() => {
+    if (conferirArquivo) handleGerarRemessa();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Telas em modo simples (lista vem do POST de preparar) perdiam a lista ao recarregar/reabrir a tela, mesmo com os pagamentos
   // já preparados no servidor, e o "Gerar Remessa" ficava desabilitado. Com a opção ligada, busca os preparados de hoje ao abrir.
   useEffect(() => {
     if (!carregarPreparadosAoAbrir || paginaNoServidor) return;
     api
-      .get(`${base}/preparados`, { headers: authHeaders() })
+      .get(`${base}/preparados`, { headers: authHeaders(), params: paramsDoModo })
       .then((response) => {
         if (!isMountedRef.current) return;
         const preparados = Array.isArray(response.data) ? response.data : [];
@@ -277,7 +298,7 @@ export default function PagamentoRemessaPage({
         .catch(() => {});
     }
     api
-      .get(`${base}/preparados`, { headers: authHeaders() })
+      .get(`${base}/preparados`, { headers: authHeaders(), params: paramsDoModo })
       .then((response) => {
         // Resposta atrasada de um modo que já não está na tela é descartada.
         if (isMountedRef.current && baseAnterior.current === base) setRows(Array.isArray(response.data) ? response.data : []);
@@ -345,7 +366,7 @@ export default function PagamentoRemessaPage({
     }
 
     api
-      .get(`${base}/preparados`, { headers: authHeaders() })
+      .get(`${base}/preparados`, { headers: authHeaders(), params: paramsDoModo })
       .then((response) => {
         if (!isMountedRef.current) return;
         setRows(response.data ?? []);
@@ -565,7 +586,7 @@ export default function PagamentoRemessaPage({
     setIsLimpando(true);
     api
       // Nas telas com um só caminho (Modais), o servidor precisa saber qual preparo desfazer.
-      .delete(`${base}/preparo`, { headers: authHeaders(), params: permitirGratuidade && !apiBasePathGratuidade ? { gratuidade } : undefined })
+      .delete(`${base}/preparo`, { headers: authHeaders(), params: paramsDoModo })
       .then((response) => {
         setRows([]);
         setRemessaReaberta(false);
@@ -592,7 +613,7 @@ export default function PagamentoRemessaPage({
   const handleGerarRemessa = () => {
     setIsGerandoRemessa(true);
     api
-      .post(`${base}/gerar-remessa`, {}, { headers: authHeaders() })
+      .post(`${base}/gerar-remessa`, modo, { headers: authHeaders() })
       .then((response) => {
         const arquivos = response.data ?? [];
         setCnabPreview(arquivos);
@@ -616,7 +637,7 @@ export default function PagamentoRemessaPage({
 
     setIsRenovandoNsa(true);
     api
-      .post(`${base}/renovar-nsa`, { nsa }, { headers: authHeaders() })
+      .post(`${base}/renovar-nsa`, { nsa, ...modo }, { headers: authHeaders() })
       .then((response) => {
         const { nsaAnterior, nsaNovo } = response.data ?? {};
         setRenovarNsaDialog(null);
@@ -642,7 +663,7 @@ export default function PagamentoRemessaPage({
 
     setIsEnviando(true);
     api
-      .post(`${base}/enviar-banco`, { senha: enviarBancoDialog.senha }, { headers: authHeaders() })
+      .post(`${base}/enviar-banco`, { senha: enviarBancoDialog.senha, ...modo }, { headers: authHeaders() })
       .then((response) => {
         const { enviados } = response.data ?? {};
         setEnviarBancoDialog(null);
@@ -724,6 +745,11 @@ export default function PagamentoRemessaPage({
     <div className="p-24 pt-10">
       <Typography className="font-medium text-3xl mb-24">{title}</Typography>
 
+      {conferirArquivo && (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          Arquivo do agendamento: confira os pagamentos e o arquivo (no fim da página) antes de enviar ao banco.
+        </Alert>
+      )}
       <Paper className="p-24 rounded-2xl mb-24">
         <Typography className="font-semibold text-lg mb-16">Preparar Pagamentos</Typography>
         {mostrarBotoesRapidosData && (

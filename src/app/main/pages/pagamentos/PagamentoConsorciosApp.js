@@ -8,6 +8,7 @@ export default function PagamentoConsorciosApp() {
       apiBasePath="/pagamentos/consorcios"
       nomeColuna="Nome do Consórcio"
       permitirEdicaoValorBi
+      carregarPreparadosAoAbrir
     />
   );
 }

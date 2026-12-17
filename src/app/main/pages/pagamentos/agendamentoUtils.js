@@ -16,10 +16,32 @@ export const DIAS_AGENDAMENTO = [
 export const STATUS_EXECUCAO = {
   preparando: { rotulo: 'Preparando', cor: 'warning' },
   preparado: { rotulo: 'Preparado', cor: 'success' },
+  gerado: { rotulo: 'Arquivo gerado', cor: 'info' },
   erro: { rotulo: 'Erro', cor: 'error' },
 };
 
 export const rotuloTipo = (tipo) => TIPOS_AGENDAMENTO.find((t) => t.valor === tipo)?.rotulo || tipo;
+
+const TELAS_DO_PAGAMENTO = {
+  consorcios: '/pagamentos/consorcios?conferir=1',
+  modais: '/pagamentos/modais?conferir=1&gratuidade=0',
+  gratuidade: '/pagamentos/modais?conferir=1&gratuidade=1',
+  guardadores: '/pagamentos/guardadores?conferir=1',
+};
+
+/** Tela onde o pagamento é conferido e enviado; só há o que abrir depois de preparado. */
+export const linkDoPagamento = (execucao) => (['preparado', 'gerado'].includes(execucao.status) ? TELAS_DO_PAGAMENTO[execucao.tipo] || null : null);
+
+/** Formulário preenchido com um agendamento existente, para editar. */
+export const formularioDe = (agendamento, inicial) => ({
+  tipo: agendamento.tipo,
+  hora: agendamento.hora,
+  recorrente: agendamento.recorrente,
+  diasSemana: agendamento.recorrente ? agendamento.diasSemana || [] : inicial.diasSemana,
+  data: agendamento.recorrente ? '' : agendamento.data || '',
+  descontarIndevido: Boolean(agendamento.descontarIndevido),
+  valorDesconto: agendamento.descontarIndevido ? String(agendamento.valorDescontoIndevido).replace('.', ',') : inicial.valorDesconto,
+});
 
 const formatReais = (valor) => Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
