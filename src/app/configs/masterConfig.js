@@ -241,6 +241,15 @@ const masterConfig = [
                 icon: 'heroicons-outline:user-group',
                 url: 'permissao-usuarios',
             },
+            {
+                id: 'feriados-component',
+                auth: authRoles.masterTi,
+                title: 'Feriados',
+                translate: 'Feriados',
+                type: 'item',
+                icon: 'heroicons-outline:calendar',
+                url: 'feriados',
+            },
         ],
     },
 ];

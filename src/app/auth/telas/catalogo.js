@@ -23,6 +23,7 @@ export const TELAS = [
   tela('pendentes-permissionarios', 'Pendências e Regularizações', 'Pendências de Permissionários', ['pagamentos/pendentes/permissionarios'], authRoles.masterTi),
   tela('pendentes-guardadores', 'Pendências e Regularizações', 'Pendências de Guardadores', ['pagamentos/pendentes/guardadores'], authRoles.masterTi),
   tela('pendente-unico', 'Pendências e Regularizações', 'Pendência pagamento único', ['pagamentos/pendentes/unico'], authRoles.masterTi),
+  tela('feriados', 'Administração do Sistema', 'Feriados', ['feriados'], authRoles.masterTi),
   // Fixas: aparecem para consulta.
   tela('lancamentos', 'Telas fixas', 'Lançamentos Financeiros', ['lancamentos', 'lancamentos/editar/:id'], authRoles.commonFinan, false),
   tela('aprovacao', 'Telas fixas', 'Alçada de Aprovação', ['aprovação'], authRoles.commonFinan, false),

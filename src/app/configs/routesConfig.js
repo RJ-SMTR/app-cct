@@ -31,6 +31,7 @@ import AgentesSignInConfig from '../main/pages/agentes/sign-in/AgentesSignInConf
 import ChangePasswordConfig from '../main/pages/settings/changePassword/ChangePasswordConfig';
 import OrdemPagamentoConfig from '../main/pages/ordemPagamento/OrdemPagamentoConfig';
 import PagamentoConfig from '../main/pages/pagamentos/PagamentoConfig';
+import FeriadosConfig from '../main/pages/feriados/FeriadosConfig';
 import DashboardPagamentosConfig from '../main/pages/dashboardPagamentos/DashboardPagamentosConfig';
 import AuditoriaConfig from '../main/pages/auditoria/AuditoriaConfig';
 import PermissaoUsuariosConfig from '../main/pages/permissaoUsuarios/PermissaoUsuariosConfig';
@@ -80,6 +81,7 @@ const routeConfigs = [
   ReportReleaseConfig,
   OrdemPagamentoConfig,
   PagamentoConfig,
+  FeriadosConfig,
   DashboardPagamentosConfig,
   AuditoriaConfig,
   PermissaoUsuariosConfig,

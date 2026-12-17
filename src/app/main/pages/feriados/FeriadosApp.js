@@ -7,9 +7,9 @@ import { showMessage } from 'app/store/fuse/messageSlice';
 import { formatData, mensagemDeErro } from '../auditoria/auditoriaUtils';
 
 const authHeaders = () => ({ Authorization: `Bearer ${window.localStorage.getItem('jwt_access_token')}` });
-const URL_FERIADOS = 'pagamentos/configuracoes/feriados';
+const URL_FERIADOS = 'administracao/feriados';
 
-export default function FeriadosMetro() {
+export default function FeriadosApp() {
   const dispatch = useDispatch();
   const [feriados, setFeriados] = useState([]);
   const [data, setData] = useState('');
@@ -45,11 +45,12 @@ export default function FeriadosMetro() {
   const excluir = (dia) => chamar(() => api.delete(`${URL_FERIADOS}/${dia}`, { headers: authHeaders() }), 'Não foi possível excluir o feriado.');
 
   return (
-    <Paper className="p-24 rounded-2xl mb-24">
-      <Typography className="font-medium text-xl">Feriados do Metrô</Typography>
+    <div className="p-24 pt-10">
+      <Typography className="font-medium text-3xl mb-8">Feriados</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Nestas datas o agendamento do Metrô não roda; o dia útil seguinte paga o período.
+        Feriados do sistema, válidos para todos os pagamentos: nestas datas nenhum agendamento roda, e o dia útil seguinte faz o pagamento.
       </Typography>
+      <Paper className="p-24 rounded-2xl">
       <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mb: 2 }}>
         <TextField size="small" type="date" label="Data do feriado" value={data} onChange={(e) => setData(e.target.value)} InputLabelProps={{ shrink: true }} sx={{ width: 200 }} />
         <TextField size="small" label="Descrição (opcional)" value={descricao} onChange={(e) => setDescricao(e.target.value)} inputProps={{ maxLength: 100 }} />
@@ -57,8 +58,8 @@ export default function FeriadosMetro() {
           Incluir feriado
         </Button>
       </Box>
-      <TableContainer sx={{ maxHeight: 320 }}>
-        <Table size="small" stickyHeader aria-label="Feriados do Metrô">
+      <TableContainer>
+        <Table size="small" stickyHeader aria-label="Feriados">
           <TableHead>
             <TableRow>
               <TableCell>Data</TableCell>
@@ -90,6 +91,7 @@ export default function FeriadosMetro() {
           </TableBody>
         </Table>
       </TableContainer>
-    </Paper>
+      </Paper>
+    </div>
   );
 }

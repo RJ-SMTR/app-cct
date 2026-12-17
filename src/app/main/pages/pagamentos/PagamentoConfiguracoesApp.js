@@ -34,7 +34,6 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import { api } from 'app/configs/api/api';
 import { showMessage } from 'app/store/fuse/messageSlice';
 import { formatData, mensagemDeErro } from '../auditoria/auditoriaUtils';
-import FeriadosMetro from './FeriadosMetro';
 import { DIAS_AGENDAMENTO, descreverAgendamento, ehTercaOuSexta, formularioDe, HORA_METRO, lerValor, linkDoPagamento, rotuloTipo, STATUS_EXECUCAO, TIPOS_AGENDAMENTO } from './agendamentoUtils';
 
 const authHeaders = () => ({ Authorization: `Bearer ${window.localStorage.getItem('jwt_access_token')}` });
@@ -161,7 +160,7 @@ export default function PagamentoConfiguracoesApp() {
     <div className="p-24 pt-10">
       <Typography className="font-medium text-3xl mb-8">Pagamentos - Configurações</Typography>
       <Typography color="text.secondary" className="mb-24">
-        Programe o preparo de cada pagamento para rodar sozinho. O sistema prepara os pagamentos e gera o arquivo; conferir e enviar ao banco continuam manuais.
+        Programe o preparo de cada pagamento para rodar sozinho. Em feriado (Administração do Sistema &gt; Feriados) ele roda no dia útil seguinte. O sistema prepara os pagamentos e gera o arquivo; conferir e enviar ao banco continuam manuais.
       </Typography>
 
       <Paper ref={formulario} className="p-24 rounded-2xl mb-24">
@@ -246,7 +245,7 @@ export default function PagamentoConfiguracoesApp() {
         )}
         <Alert severity="info" sx={{ mt: 2 }}>
           {ehMetro
-            ? 'Metrô: na segunda, paga as ordens de sábado, domingo e segunda; de terça a sexta, as do próprio dia. Em feriado não roda, e o dia útil seguinte paga o período. Conta pagadora: Bilhetagem.'
+            ? 'Metrô: na segunda, paga as ordens de sábado, domingo e segunda; de terça a sexta, as do próprio dia. Conta pagadora: Bilhetagem.'
             : 'Na terça, o período é de sexta a segunda anteriores. Na sexta, de terça a quinta anteriores. É o mesmo dos botões "Terça-feira" e "Sexta-feira" das telas de pagamento.'}
         </Alert>
       </Paper>
@@ -296,8 +295,6 @@ export default function PagamentoConfiguracoesApp() {
           </Table>
         </TableContainer>
       </Paper>
-
-      <FeriadosMetro />
 
       <Paper className="p-24 rounded-2xl">
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
