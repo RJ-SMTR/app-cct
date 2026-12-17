@@ -141,6 +141,13 @@ export const proximaMudanca = (desconto) => {
     : `Muda para ${descreverQuantia(desconto)} ${aPartir}`;
 };
 
+/** Avisos que o preparo devolve nos pagamentos (descontos limitados ao valor de um ciclo), um por consórcio e aviso. */
+export const avisosDoPreparo = (linhas) => [
+  ...new Set(
+    (linhas || []).flatMap((l) => (l.avisos || []).map((a) => `${l.nomeConsorcio}: ${a}`))
+  ),
+];
+
 /** "Débito autorizado (débito à parte): R$ 5.000,00 · Desconto judicial: R$ 1.000,00". */
 export const resumoDescontos = (descontos) =>
   (descontos || [])

@@ -37,7 +37,7 @@ import { showMessage } from 'app/store/fuse/messageSlice';
 import formatDateOnly from '../../ordemPagamento/shared/formatDateOnly';
 import FavorecidoSelect from './FavorecidoSelect';
 import ConsultaPendentes from './ConsultaPendentes';
-import { resumoDescontos } from '../descontosUtils';
+import { avisosDoPreparo, resumoDescontos } from '../descontosUtils';
 
 const formatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -485,8 +485,11 @@ export default function PagamentoRemessaPage({
         setRows(response.data ?? []);
         setCnabPreview([]);
         setBusca('');
+        const avisos = avisosDoPreparo(response.data);
         if (!response.data || response.data.length === 0) {
           dispatch(showMessage({ message: 'Nenhum pagamento preparado para o período informado.' }));
+        } else if (avisos.length > 0) {
+          dispatch(showMessage({ message: avisos.join(' | '), variant: 'warning', autoHideDuration: null }));
         }
       })
       .catch((error) => {
@@ -682,6 +685,17 @@ export default function PagamentoRemessaPage({
                   <Typography variant="caption" color="text.secondary" component="div" sx={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
                     {resumoDescontos(params.row.descontos)}
                   </Typography>
+                  {(params.row.avisos || []).map((aviso) => (
+                    <Typography
+                      key={aviso}
+                      variant="caption"
+                      color="warning.main"
+                      component="div"
+                      sx={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}
+                    >
+                      {aviso}
+                    </Typography>
+                  ))}
                 </Box>
               ) : (
                 '—'

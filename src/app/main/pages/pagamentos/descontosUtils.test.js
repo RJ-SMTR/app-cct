@@ -8,6 +8,7 @@ import {
   proximaMudanca,
   resumoDescontos,
   rotuloVigencia,
+  avisosDoPreparo,
 } from './descontosUtils';
 
 const VALIDO = {
@@ -137,6 +138,21 @@ describe('textos da lista', () => {
       'Débito autorizado (débito à parte): R$ 5.000,00 · Desconto judicial: R$ 1.000,00'
     );
     expect(resumoDescontos(undefined)).toBe('');
+  });
+});
+
+describe('avisos do preparo', () => {
+  it('junta os avisos dos pagamentos com o nome do consórcio, sem repetir', () => {
+    const aviso =
+      'Os descontos do ciclo de 2026-12-11 (R$ 1000.00) foram limitados ao valor das ordens desse ciclo (R$ 10.00)';
+    const linhas = [
+      { nomeConsorcio: 'Intersul', avisos: [aviso] },
+      { nomeConsorcio: 'Intersul', avisos: [aviso] },
+      { nomeConsorcio: 'VLT' },
+    ];
+
+    expect(avisosDoPreparo(linhas)).toEqual([`Intersul: ${aviso}`]);
+    expect(avisosDoPreparo(undefined)).toEqual([]);
   });
 });
 
