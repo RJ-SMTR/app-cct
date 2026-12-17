@@ -5,6 +5,7 @@ export const TIPOS_AGENDAMENTO = [
   { valor: 'modais', rotulo: 'Modais' },
   { valor: 'gratuidade', rotulo: 'Gratuidade (Modais)' },
   { valor: 'guardadores', rotulo: 'Guardadores' },
+  { valor: 'metro', rotulo: 'Metrô' },
 ];
 
 // Terça e sexta são os dias com período de pagamento definido.
@@ -22,7 +23,11 @@ export const STATUS_EXECUCAO = {
 
 export const rotuloTipo = (tipo) => TIPOS_AGENDAMENTO.find((t) => t.valor === tipo)?.rotulo || tipo;
 
+// O Metrô é diário (dias úteis); este é o horário inicial.
+export const HORA_METRO = '11:00';
+
 const TELAS_DO_PAGAMENTO = {
+  metro: '/pagamentos/consorcios?conferir=1&consorcio=Metr%C3%B4',
   consorcios: '/pagamentos/consorcios?conferir=1',
   modais: '/pagamentos/modais?conferir=1&gratuidade=0',
   gratuidade: '/pagamentos/modais?conferir=1&gratuidade=1',
@@ -57,6 +62,7 @@ export const ehTercaOuSexta = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') && 
 
 /** "Toda terça e sexta, às 08:00" ou "Em 15/12/2026, às 08:00". */
 export function descreverAgendamento(agendamento) {
+  if (agendamento.tipo === 'metro') return `Todo dia útil (segunda a sexta), às ${agendamento.hora}`;
   const quando = agendamento.recorrente
     ? `Toda ${(agendamento.diasSemana || [])
         .map((d) => DIAS_AGENDAMENTO.find((x) => x.valor === d)?.rotulo.replace('-feira', '').toLowerCase())

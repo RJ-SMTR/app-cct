@@ -126,6 +126,7 @@ export default function PagamentoRemessaPage({
   // Lista para preparar o pagamento de um consórcio só (tela de Consórcios).
   opcoesConsorcio = null,
   rotuloTodosConsorcios = 'Todos os consórcios',
+  consorciosComArquivoProprio = [],
 }) {
   const dispatch = useDispatch();
   const [dateRange, setDateRange] = useState([]);
@@ -134,12 +135,14 @@ export default function PagamentoRemessaPage({
   const [aberturaAgendada] = useState(() => new URLSearchParams(search));
   const conferirArquivo = aberturaAgendada.has('conferir');
   const [gratuidade, setGratuidade] = useState(() => permitirGratuidade && aberturaAgendada.get('gratuidade') === '1');
+  const [consorcio, setConsorcio] = useState(() => (opcoesConsorcio?.includes(aberturaAgendada.get('consorcio')) ? aberturaAgendada.get('consorcio') : '')); // vazio = todos
+  // Consórcio com arquivo próprio (Metrô): gerar, enviar e limpar valem só para ele.
+  const arquivoProprio = consorciosComArquivoProprio.includes(consorcio) ? { consorcio } : null;
   // Telas com um só caminho para os dois modos (Modais): o servidor precisa saber qual está marcado.
   const porModo = permitirGratuidade && !apiBasePathGratuidade;
-  const modo = porModo ? { gratuidade } : {};
-  const paramsDoModo = porModo ? { gratuidade } : undefined;
+  const modo = porModo ? { gratuidade } : arquivoProprio || {};
+  const paramsDoModo = porModo ? { gratuidade } : arquivoProprio || undefined;
   const [favorecido, setFavorecido] = useState(null);
-  const [consorcio, setConsorcio] = useState(''); // vazio = todos
   const [consulta, setConsulta] = useState(null); // { linhas, aviso }
   const [isConsultando, setIsConsultando] = useState(false);
   const consultaAtual = useRef(0);
@@ -242,6 +245,11 @@ export default function PagamentoRemessaPage({
   useEffect(() => {
     if (porModo) setCnabPreview([]);
   }, [porModo, gratuidade]);
+
+  // Trocar o consórcio também: o arquivo na tela pode ser o de outro.
+  useEffect(() => {
+    setCnabPreview([]);
+  }, [consorcio]);
 
   // Veio do agendamento: já mostra o arquivo (só leitura; o envio continua pedindo a senha).
   useEffect(() => {

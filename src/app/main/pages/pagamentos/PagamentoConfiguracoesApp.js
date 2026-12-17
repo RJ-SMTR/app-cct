@@ -34,7 +34,7 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import { api } from 'app/configs/api/api';
 import { showMessage } from 'app/store/fuse/messageSlice';
 import { formatData, mensagemDeErro } from '../auditoria/auditoriaUtils';
-import { DIAS_AGENDAMENTO, descreverAgendamento, ehTercaOuSexta, formularioDe, lerValor, linkDoPagamento, rotuloTipo, STATUS_EXECUCAO, TIPOS_AGENDAMENTO } from './agendamentoUtils';
+import { DIAS_AGENDAMENTO, descreverAgendamento, ehTercaOuSexta, formularioDe, HORA_METRO, lerValor, linkDoPagamento, rotuloTipo, STATUS_EXECUCAO, TIPOS_AGENDAMENTO } from './agendamentoUtils';
 
 const authHeaders = () => ({ Authorization: `Bearer ${window.localStorage.getItem('jwt_access_token')}` });
 const BASE = 'pagamentos/configuracoes';
@@ -82,11 +82,13 @@ export default function PagamentoConfiguracoesApp() {
   }, [preparando, carregarExecucoes]);
 
   const ehGuardadores = form.tipo === 'guardadores';
+  const ehMetro = form.tipo === 'metro';
   const descontando = ehGuardadores && form.descontarIndevido;
 
   const erroDoFormulario = useMemo(() => {
     if (form.tipo === 'guardadores' && form.descontarIndevido && !(lerValor(form.valorDesconto) >= 0.01)) return 'Informe o valor máximo do desconto (ex.: 100,00).';
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(form.hora)) return 'Informe o horário.';
+    if (form.tipo === 'metro') return '';
     if (form.recorrente) return form.diasSemana.length === 0 ? 'Escolha ao menos um dia.' : '';
     if (!form.data) return 'Informe a data.';
     return ehTercaOuSexta(form.data) ? '' : 'A data precisa ser uma terça ou uma sexta-feira.';
@@ -111,9 +113,9 @@ export default function PagamentoConfiguracoesApp() {
     try {
       const corpo = {
         tipo: form.tipo,
-        hora: form.hora,
-        recorrente: form.recorrente,
-        ...(form.recorrente ? { diasSemana: form.diasSemana } : { data: form.data }),
+        ...(ehMetro
+          ? { hora: form.hora, recorrente: true, diasSemana: [1, 2, 3, 4, 5] }
+          : { hora: form.hora, recorrente: form.recorrente, ...(form.recorrente ? { diasSemana: form.diasSemana } : { data: form.data }) }),
         ...(descontando ? { descontarIndevido: true, valorDescontoIndevido: lerValor(form.valorDesconto) } : {}),
       };
       const { data } = editando
@@ -164,7 +166,7 @@ export default function PagamentoConfiguracoesApp() {
       <Paper ref={formulario} className="p-24 rounded-2xl mb-24">
         <Typography className="font-medium text-xl mb-16">{editando ? 'Editar agendamento' : 'Novo agendamento'}</Typography>
         <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-          <TextField select size="small" label="Pagamento" value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })} sx={{ minWidth: 220 }}>
+          <TextField select size="small" label="Pagamento" value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value, hora: e.target.value === 'metro' ? HORA_METRO : form.hora })} sx={{ minWidth: 220 }}>
             {TIPOS_AGENDAMENTO.map((t) => (
               <MenuItem key={t.valor} value={t.valor}>
                 {t.rotulo}
@@ -182,12 +184,16 @@ export default function PagamentoConfiguracoesApp() {
             sx={{ width: 170 }}
           />
 
+          {ehMetro && <Typography sx={{ alignSelf: 'center' }}>Todo dia útil (segunda a sexta)</Typography>}
+
+          {!ehMetro && (
           <FormControlLabel
             control={<Switch checked={form.recorrente} onChange={(e) => setForm({ ...form, recorrente: e.target.checked })} />}
             label="Recorrente"
           />
+          )}
 
-          {form.recorrente ? (
+          {ehMetro ? null : form.recorrente ? (
             <FormGroup row aria-label="Dias da semana">
               {DIAS_AGENDAMENTO.map((dia) => (
                 <FormControlLabel key={dia.valor} control={<Checkbox checked={form.diasSemana.includes(dia.valor)} onChange={() => alternarDia(dia.valor)} />} label={dia.rotulo} />
@@ -238,7 +244,9 @@ export default function PagamentoConfiguracoesApp() {
           </Typography>
         )}
         <Alert severity="info" sx={{ mt: 2 }}>
-          Na terça, o período é de sexta a segunda anteriores. Na sexta, de terça a quinta anteriores. É o mesmo dos botões "Terça-feira" e "Sexta-feira" das telas de pagamento.
+          {ehMetro
+            ? 'Metrô: na segunda, paga as ordens de sábado, domingo e segunda; de terça a sexta, as do próprio dia. Conta pagadora: Bilhetagem.'
+            : 'Na terça, o período é de sexta a segunda anteriores. Na sexta, de terça a quinta anteriores. É o mesmo dos botões "Terça-feira" e "Sexta-feira" das telas de pagamento.'}
         </Alert>
       </Paper>
 
