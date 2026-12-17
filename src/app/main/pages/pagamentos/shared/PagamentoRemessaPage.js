@@ -12,6 +12,7 @@ import {
   DialogTitle,
   FormControlLabel,
   IconButton,
+  MenuItem,
   Paper,
   Table,
   TableBody,
@@ -122,6 +123,8 @@ export default function PagamentoRemessaPage({
   permitirConsulta = false,
   // Como a tela chama quem recebe.
   pessoa = 'permissionário',
+  // Lista para preparar o pagamento de um consórcio só (tela de Consórcios).
+  opcoesConsorcio = null,
 }) {
   const dispatch = useDispatch();
   const [dateRange, setDateRange] = useState([]);
@@ -135,6 +138,7 @@ export default function PagamentoRemessaPage({
   const modo = porModo ? { gratuidade } : {};
   const paramsDoModo = porModo ? { gratuidade } : undefined;
   const [favorecido, setFavorecido] = useState(null);
+  const [consorcio, setConsorcio] = useState(''); // vazio = todos
   const [consulta, setConsulta] = useState(null); // { linhas, aviso }
   const [isConsultando, setIsConsultando] = useState(false);
   const consultaAtual = useRef(0);
@@ -479,6 +483,9 @@ export default function PagamentoRemessaPage({
     if (favorecido) {
       payload.userId = favorecido.id;
     }
+    if (consorcio) {
+      payload.consorcio = consorcio;
+    }
 
     descartarConsulta();
     setIsPreparing(true);
@@ -770,6 +777,26 @@ export default function PagamentoRemessaPage({
             value={dateRange}
             onChange={setDateRange}
           />
+          {opcoesConsorcio && (
+            <TextField
+              select
+              size="small"
+              label="Consórcio"
+              value={consorcio}
+              onChange={(event) => setConsorcio(event.target.value)}
+              disabled={isPreparing}
+              InputLabelProps={{ shrink: true }}
+              SelectProps={{ displayEmpty: true }}
+              sx={{ minWidth: 220 }}
+            >
+              <MenuItem value="">Todos os consórcios</MenuItem>
+              {opcoesConsorcio.map((nome) => (
+                <MenuItem key={nome} value={nome}>
+                  {nome}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
           {permitirGratuidade && (
             <FormControlLabel
               control={
