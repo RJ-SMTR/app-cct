@@ -125,6 +125,7 @@ export default function PagamentoRemessaPage({
   pessoa = 'permissionário',
   // Lista para preparar o pagamento de um consórcio só (tela de Consórcios).
   opcoesConsorcio = null,
+  rotuloTodosConsorcios = 'Todos os consórcios',
 }) {
   const dispatch = useDispatch();
   const [dateRange, setDateRange] = useState([]);
@@ -789,7 +790,7 @@ export default function PagamentoRemessaPage({
               SelectProps={{ displayEmpty: true }}
               sx={{ minWidth: 220 }}
             >
-              <MenuItem value="">Todos os consórcios</MenuItem>
+              <MenuItem value="">{rotuloTodosConsorcios}</MenuItem>
               {opcoesConsorcio.map((nome) => (
                 <MenuItem key={nome} value={nome}>
                   {nome}
