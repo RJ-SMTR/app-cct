@@ -9,6 +9,7 @@ const PagamentoPermissionariosPendentesLazy = lazy(() => import('./PagamentoPerm
 const PagamentoGuardadoresPendentesLazy = lazy(() => import('./PagamentoGuardadoresPendentesApp'));
 const PagamentoUnicoLazy = lazy(() => import('./unico/PagamentoUnicoApp'));
 const PagamentoDescontosLazy = lazy(() => import('./PagamentoDescontosApp'));
+const PagamentoTransferenciaArrecadacaoLazy = lazy(() => import('./PagamentoTransferenciaArrecadacaoApp'));
 const PagamentoConfiguracoesLazy = lazy(() => import('./PagamentoConfiguracoesApp'));
 const PagamentoConsorciosPendenteLazy = lazy(() => import('./PagamentoConsorciosPendenteApp'));
 const PagamentoModaisPendenteLazy = lazy(() => import('./PagamentoModaisPendenteApp'));
@@ -41,6 +42,10 @@ const PagamentoConfig = {
     {
       path: 'pagamentos/descontos',
       element: <PagamentoDescontosLazy />,
+    },
+    {
+      path: 'pagamentos/transferencia-arrecadacao',
+      element: <PagamentoTransferenciaArrecadacaoLazy />,
     },
     {
       path: 'pagamentos/configuracoes',

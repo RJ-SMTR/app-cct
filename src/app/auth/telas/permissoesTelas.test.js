@@ -67,6 +67,15 @@ describe('acessos por tela', () => {
     expect(urls(menuDoPerfil(navAdminConfig, masterConfig, 'Admin', com({ 'pagamentos-descontos': [1] })))).toContain('pagamentos/descontos');
   });
 
+  it('Transferência Arrecadação: só a TI por padrão, no menu do master e de quem recebe acesso', () => {
+    const url = 'pagamentos/transferencia-arrecadacao';
+    expect(perfisDaTela(tela('pagamentos-transferencia-arrecadacao'), com({}))).toEqual(['Admin Master TI']);
+    expect(telaDoCaminho(url)?.chave).toBe('pagamentos-transferencia-arrecadacao');
+    expect(urls(masterConfig)).toContain(url);
+    expect(urls(menuDoPerfil(navAdminConfig, masterConfig, 'Admin', com({})))).not.toContain(url);
+    expect(urls(menuDoPerfil(navAdminConfig, masterConfig, 'Admin', com({ 'pagamentos-transferencia-arrecadacao': [1] })))).toContain(url);
+  });
+
   it('junta a tela concedida ao grupo que o menu já tem', () => {
     const menu = menuDoPerfil(navFinanConfig, masterConfig, 'Aprovador financeiro', com({ relatorios: [4] }));
     const financeiro = menu.filter((i) => i.id === 'Financeiro');

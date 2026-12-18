@@ -158,6 +158,14 @@ const masterConfig = [
                 url: 'pagamentos/descontos',
             },
             {
+                id: 'pagamentos-transferencia-arrecadacao-component',
+                title: 'Transferência Arrecadação',
+                translate: 'Transferência Arrecadação',
+                type: 'item',
+                icon: 'heroicons-outline:switch-horizontal',
+                url: 'pagamentos/transferencia-arrecadacao',
+            },
+            {
                 id: 'pagamentos-configuracoes-component',
                 title: 'Configurações',
                 translate: 'Configurações',
