@@ -40,6 +40,7 @@ import { showMessage } from 'app/store/fuse/messageSlice';
 import formatDateOnly from '../../ordemPagamento/shared/formatDateOnly';
 import FavorecidoSelect from './FavorecidoSelect';
 import ConsultaPendentes from './ConsultaPendentes';
+import { avisosDoPreparo, resumoDescontos } from '../descontosUtils';
 
 const formatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -116,6 +117,8 @@ export default function PagamentoRemessaPage({
   apiBasePathGratuidade = null,
   permitirRenovarNsa = false,
   permitirDescontoIndevido = false,
+  // Coluna com os descontos de Pagamentos > Descontos aplicados no preparo (só consórcios).
+  mostrarDescontos = false,
   carregarPreparadosAoAbrir = false,
   // Permite preparar a remessa de um favorecido só (precisa do endpoint `${apiBasePath}/favorecidos`).
   permitirFavorecido = false,
@@ -519,8 +522,11 @@ export default function PagamentoRemessaPage({
         setRows(response.data ?? []);
         setCnabPreview([]);
         setBusca('');
+        const avisos = avisosDoPreparo(response.data);
         if (!response.data || response.data.length === 0) {
           dispatch(showMessage({ message: 'Nenhum pagamento preparado para o período informado.' }));
+        } else if (avisos.length > 0) {
+          dispatch(showMessage({ message: avisos.join(' | '), variant: 'warning', autoHideDuration: null }));
         }
       })
       .catch((error) => {
@@ -702,6 +708,38 @@ export default function PagamentoRemessaPage({
       width: 180,
       valueFormatter: (params) => formatter.format(params.value ?? 0),
     },
+    ...(mostrarDescontos
+      ? [
+          {
+            field: 'valorDesconto',
+            headerName: 'Desconto',
+            flex: 1.5,
+            minWidth: 260,
+            renderCell: (params) =>
+              params.value > 0 ? (
+                <Box sx={{ py: 1 }}>
+                  <div>−{formatter.format(params.value)}</div>
+                  <Typography variant="caption" color="text.secondary" component="div" sx={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+                    {resumoDescontos(params.row.descontos)}
+                  </Typography>
+                  {(params.row.avisos || []).map((aviso) => (
+                    <Typography
+                      key={aviso}
+                      variant="caption"
+                      color="warning.main"
+                      component="div"
+                      sx={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}
+                    >
+                      {aviso}
+                    </Typography>
+                  ))}
+                </Box>
+              ) : (
+                '—'
+              ),
+          },
+        ]
+      : []),
     ...(permitirEdicaoValorBi
       ? [
           {
@@ -994,9 +1032,11 @@ export default function PagamentoRemessaPage({
             columns={columns}
             getRowId={(row) => row.detalheAId}
             hideFooter
+            // Cada desconto aplicado aparece com o descritivo; a linha cresce para caber.
+            getRowHeight={mostrarDescontos ? () => 'auto' : undefined}
             disableRowSelectionOnClick
             onRowClick={(params) => openDetalhamentoDialog(params.row)}
-            sx={{ '& .MuiDataGrid-row': { cursor: 'pointer' } }}
+            sx={{ '& .MuiDataGrid-row': { cursor: 'pointer' }, ...(mostrarDescontos && { '& .MuiDataGrid-cell': { minHeight: 52 } }) }}
           />
         )}
         {(paginaNoServidor ? rowCount > 0 : rows.length > 0) && (

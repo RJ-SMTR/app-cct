@@ -1,6 +1,6 @@
 import { Card, Modal, Box, Typography, Button } from "@mui/material"
 import _ from '@lodash';
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Controller, useForm } from 'react-hook-form';
 import { FormControl, Autocomplete, MenuItem } from "@mui/material";
 import TextField from '@mui/material/TextField';
@@ -17,6 +17,7 @@ import { isAdminUser } from 'src/app/auth/utils/accessUtils';
 import { format, isValid, parseISO } from 'date-fns';
 import { createPersonalInfoSchema } from "./personalInfoValidation";
 import { getEmailErrorMessage } from "./personalInfoEmailError";
+import { getChangedFields, getPermitCodeErrorMessage } from "./personalInfoChanges";
 import { getBankDataDateInfo } from "./bankDataDateInfo";
 import { ExtratoBancarioButton } from "src/app/main/components/ExtratoBancario";
 
@@ -85,18 +86,14 @@ export function PersonalInfo({
   primaryInfoLabel = 'Código de Permissão',
   primaryInfoValue,
   onUserUpdated,
-  allowAgentFieldEdit = false,
 }) {
   const { patchInfo, success } = useContext(AuthContext)
   const dispatch = useDispatch()
   const currentUser = useSelector(selectUser)
   const isPrimaryInfoCpf = String(primaryInfoLabel || '').trim().toLowerCase() === 'cpf'
-  const canEditByException = Boolean(allowAgentFieldEdit)
-  const canEditPermitCode = canEditByException && !isPrimaryInfoCpf
-  const canEditFullName = canEditByException
-  const canEditEmail = isAdminUser(currentUser) || canEditByException
-  const canEditPhone = String(currentUser?.id) === String(user?.id) || canEditByException
-  const canEditAnyField = canEditPermitCode || canEditFullName || canEditEmail || canEditPhone
+  // Dados cadastrais: o próprio usuário e os administradores alteram todos (o CPF não é alterável).
+  const canEdit = String(currentUser?.id) === String(user?.id) || isAdminUser(currentUser)
+  const canEditPermitCode = canEdit && !isPrimaryInfoCpf
   const [isEditable, setIsEditable] = useState(false)
   const [saved, setSaved] = useState(false)
   const [open, setOpen] = useState(false)
@@ -106,7 +103,7 @@ export function PersonalInfo({
   const personalInfoSchema = createPersonalInfoSchema();
   const defaultFormValues = {
     permitCode: resolvedPrimaryInfoValue,
-    email: user.email,
+    email: user.email ?? '',
     fullName: user.fullName ?? '',
     phone: user.phone ?? '',
     bankAccount: '',
@@ -115,6 +112,9 @@ export function PersonalInfo({
     bankAgency: ''
   };
 
+  // O que está gravado: parte do cadastro recebido e é atualizado a cada salvamento.
+  const savedValues = useRef(defaultFormValues);
+
   const { handleSubmit, control, setError, formState, reset } = useForm({
     defaultValues: defaultFormValues,
     resolver: yupResolver(personalInfoSchema),
@@ -122,7 +122,7 @@ export function PersonalInfo({
   const { isValid, errors } = formState;
 
   function clear() {
-    reset(defaultFormValues)
+    reset(savedValues.current)
     setIsEditable(false)
     setSaved(false)
     handleOpen()
@@ -130,16 +130,24 @@ export function PersonalInfo({
 
 
   function onSubmit({ permitCode, phone, email, fullName }) {
-    patchInfo(
-      {
-        ...(canEditPermitCode ? { permitCode } : {}),
-        ...(canEditFullName ? { fullName } : {}),
-        ...(canEditPhone ? { phone } : {}),
-        ...(canEditEmail ? { email } : {}),
-      },
-      user.id
-    )
+    const values = {
+      ...(canEditPermitCode ? { permitCode } : {}),
+      fullName,
+      phone,
+      email,
+    };
+    const changes = getChangedFields(values, savedValues.current);
+    if (Object.keys(changes).length === 0) {
+      setIsEditable(false)
+      return;
+    }
+    if ('fullName' in changes && !String(changes.fullName).trim()) {
+      setError('fullName', { message: 'Informe o nome' });
+      return;
+    }
+    patchInfo(changes, user.id)
       .then((response) => {
+        savedValues.current = { ...savedValues.current, ...changes }
         setIsEditable(false)
         setSaved(true)
         onUserUpdated?.(response)
@@ -167,7 +175,13 @@ export function PersonalInfo({
           });
         }
 
-        if (!normalizedErrors.email && !normalizedErrors.phone) {
+        if (normalizedErrors.permitCode) {
+          setError('permitCode', {
+            message: getPermitCodeErrorMessage(normalizedErrors.permitCode)
+          });
+        }
+
+        if (!normalizedErrors.email && !normalizedErrors.phone && !normalizedErrors.permitCode) {
           dispatch(showMessage({ message: 'Nao foi possivel salvar os dados.' }));
         }
       });
@@ -175,13 +189,13 @@ export function PersonalInfo({
   }
 
   const renderButton = () => {
-    if (!canEditAnyField) {
+    if (!canEdit) {
       return null;
     }
 
     if (!isEditable) {
       return (
-        <button className='rounded p-3 uppercase text-white bg-[#0DB1E3] h-[27px] min-h-[27px] font-medium px-12' onClick={() => { setIsEditable(true), setSaved(false) }}>
+        <button type="button" className='rounded p-3 uppercase text-white bg-[#0DB1E3] h-[27px] min-h-[27px] font-medium px-12' onClick={() => { setIsEditable(true), setSaved(false) }}>
           Editar
         </button>
       );
@@ -257,6 +271,8 @@ export function PersonalInfo({
                 variant="outlined"
                 disabled={!isEditable || !canEditPermitCode}
                 fullWidth
+                error={!!errors.permitCode}
+                helperText={errors?.permitCode?.message}
               />
             )}
           />
@@ -270,7 +286,7 @@ export function PersonalInfo({
                 label="Nome"
                 type="string"
                 variant="outlined"
-                disabled={!isEditable || !canEditFullName}
+                disabled={!isEditable}
                 fullWidth
                 error={!!errors.fullName}
                 helperText={errors?.fullName?.message}
@@ -287,7 +303,7 @@ export function PersonalInfo({
                 label="E-mail"
                 type="string"
                 variant="outlined"
-                disabled={!isEditable || !canEditEmail}
+                disabled={!isEditable}
                 fullWidth
                 error={!!errors.email}
                 helperText={errors?.email?.message}
@@ -300,7 +316,7 @@ export function PersonalInfo({
             render={({ field }) => (
               <TextField
                 {...field}
-                disabled={!isEditable || !canEditPhone}
+                disabled={!isEditable}
                 className="mb-24"
                 label="Celular"
                 variant="outlined"

@@ -15,6 +15,7 @@ export default function PagamentoConsorciosApp() {
       opcoesConsorcio={CONSORCIOS}
       rotuloTodosConsorcios="Todos (exceto Metrô)"
       consorciosComArquivoProprio={['Metrô']}
+      mostrarDescontos
     />
   );
 }
