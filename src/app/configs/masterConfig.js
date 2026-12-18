@@ -150,6 +150,22 @@ const masterConfig = [
                 url: 'pagamentos/guardadores',
             },
             {
+                id: 'pagamentos-descontos-component',
+                title: 'Descontos',
+                translate: 'Descontos',
+                type: 'item',
+                icon: 'heroicons-outline:receipt-tax',
+                url: 'pagamentos/descontos',
+            },
+            {
+                id: 'pagamentos-transferencia-arrecadacao-component',
+                title: 'Transferência Arrecadação',
+                translate: 'Transferência Arrecadação',
+                type: 'item',
+                icon: 'heroicons-outline:switch-horizontal',
+                url: 'pagamentos/transferencia-arrecadacao',
+            },
+            {
                 id: 'pagamentos-configuracoes-component',
                 title: 'Configurações',
                 translate: 'Configurações',

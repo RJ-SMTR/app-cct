@@ -2,14 +2,14 @@ import {
   MODO_PROXIMO,
   contaBancaria,
   dataDaUrl,
+  descricaoDesconto,
   gruposVisiveis,
   modoDaUrl,
   paramsProximoPagamento,
-  formatPercentual,
   percentualAgrupado,
-  previaDesconto,
   rotuloCiclo,
   rotuloPagamento,
+  resumoDescontoConta,
   totalComDesconto,
 } from './proximoPagamentoUtils';
 
@@ -85,33 +85,58 @@ describe('proximoPagamentoUtils', () => {
     expect(contaBancaria({ agencia: null, numeroConta: null })).toBeNull();
   });
 
-  it('previaDesconto: Intersul de 100.000,00 com valor final 95.000,00 é 5% (R$ 5.000,00)', () => {
-    expect(previaDesconto(100000, 95000)).toEqual({ desconto: 5000, percentual: 5, erro: null });
-  });
+  describe('descricaoDesconto', () => {
+    const desconto = {
+      descontoId: 1,
+      descritivo: 'Desconto judicial',
+      efeito: 'retido',
+      forma: 'percentual',
+      quantia: 5,
+      valor: 5000,
+    };
+    const texto = (parcial) => descricaoDesconto({ ...desconto, ...parcial }).replace(/\s/g, ' ');
 
-  it('previaDesconto: calcula em centavos, sem erro de ponto flutuante', () => {
-    expect(previaDesconto(4290023.18, 4075522.02).desconto).toBe(214501.16);
-    expect(previaDesconto(0.3, 0.1).desconto).toBe(0.2);
-  });
+    it('mostra descritivo, quantia e valor descontado', () => {
+      expect(texto()).toBe('Desconto judicial: −5% (R$ 5.000,00)');
+      expect(texto({ forma: 'valor', quantia: 1000, valor: 1000 })).toBe(
+        'Desconto judicial: −R$ 1.000,00'
+      );
+    });
 
-  it('previaDesconto: valor igual ao do ciclo é desconto zero (remove o desconto)', () => {
-    expect(previaDesconto(1000.01, 1000.01)).toEqual({ desconto: 0, percentual: 0, erro: null });
-  });
+    it('débito à parte aparece como informação, sem sinal de desconto', () => {
+      expect(texto({ efeito: 'debito_a_parte' })).toBe(
+        'Desconto judicial: 5% (R$ 5.000,00), débito à parte'
+      );
+    });
 
-  it('previaDesconto: recusa valor vazio, acima do ciclo, negativo ou grupo sem valor', () => {
-    expect(previaDesconto(100, undefined).erro).toBeTruthy();
-    expect(previaDesconto(100, 100.01).erro).toBeTruthy();
-    expect(previaDesconto(100, -1).erro).toBeTruthy();
-    expect(previaDesconto(0, 0).erro).toBeTruthy();
-  });
-
-  it('formatPercentual: até 4 casas no formato brasileiro', () => {
-    expect(formatPercentual(5)).toBe('5%');
-    expect(formatPercentual(4.987654321)).toBe('4,9877%');
+    it('sem valor descontado no ciclo, diz que não foi aplicado', () => {
+      expect(texto({ valor: null })).toBe('Desconto judicial: −5% (não aplicado)');
+      expect(texto({ forma: 'valor', quantia: 1000, valor: null })).toBe(
+        'Desconto judicial: não aplicado'
+      );
+    });
   });
 
   it('totalComDesconto: usa o total com desconto e cai no total quando a API não o envia', () => {
     expect(totalComDesconto({ total: 100, totalComDesconto: 95 })).toBe(95);
     expect(totalComDesconto({ total: 100 })).toBe(100);
+  });
+
+  it('resumoDescontoConta: explica a diferença entre o total e o que a conta precisa ter', () => {
+    const texto = (conta) => resumoDescontoConta(conta).replace(/\s/g, ' ');
+    expect(texto({ total: 100, desconto: 0, grupos: [{ total: 100 }] })).toBe('');
+    expect(texto({ total: 100, desconto: 5, grupos: [{ total: 100 }] })).toBe(
+      'R$ 100,00 sem desconto − R$ 5,00 de desconto'
+    );
+    expect(
+      texto({
+        total: 600,
+        desconto: 5,
+        grupos: [{ total: 100 }, { total: 500, foraDaRemessa: true }],
+      })
+    ).toBe('R$ 600,00 sem desconto − R$ 5,00 de desconto − R$ 500,00 fora da remessa');
+    expect(texto({ total: 500, desconto: 0, grupos: [{ total: 500, foraDaRemessa: true }] })).toBe(
+      'R$ 500,00 sem desconto − R$ 500,00 fora da remessa'
+    );
   });
 });
