@@ -38,13 +38,15 @@ export const podeAprovarPreparo = (preparo, roleName) =>
   podeAprovar(roleName) && preparo?.situacao === 'aguardandoAprovacao';
 
 /**
- * Um cartão por conta: o cálculo do ciclo e, se houver preparo, o valor e a situação da transferência dessa conta.
+ * Um cartão por conta: o cálculo do ciclo e, se houver preparo vigente, o valor e a situação da transferência dessa
+ * conta. Um preparo cancelado (limpo ou substituído) não aparece no cartão; ele fica só no histórico.
  * Uma conta sem resposta da API aparece zerada.
  */
 export const cartoesDasContas = (consulta) =>
   CONTAS_TRANSFERENCIA.map(({ conta, rotulo }) => {
     const calculo = consulta?.contas?.[conta] || {};
-    const transferencia = consulta?.preparo?.transferencias?.find((t) => t.conta === conta) || null;
+    const preparo = consulta?.preparo?.situacao === 'cancelado' ? null : consulta?.preparo;
+    const transferencia = preparo?.transferencias?.find((t) => t.conta === conta) || null;
     return {
       conta,
       rotulo,
