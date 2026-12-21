@@ -24,7 +24,8 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import RefreshIcon from '@mui/icons-material/Refresh';
+import DeleteSweepIcon from '@mui/icons-material/DeleteSweep';
+import DescriptionIcon from '@mui/icons-material/Description';
 import { api } from 'app/configs/api/api';
 import { showMessage } from 'app/store/fuse/messageSlice';
 import { selectUser } from 'app/store/userSlice';
@@ -32,9 +33,12 @@ import { formatData, formatDataHora, mensagemDeErro } from '../auditoria/auditor
 import { dataDaUrl } from '../dashboardPagamentos/proximoPagamentoUtils';
 import {
   cartoesDasContas,
+  dataCompleta,
   formatCentavos,
   linhasDeDiferenca,
+  linhasDoDetalhamento,
   podeAprovarPreparo,
+  podeLimparPreparo,
   resumoDoPreparo,
   rotuloSituacao,
   temValorAPreparar,
@@ -50,20 +54,23 @@ function ChipSituacao({ situacao }) {
   return <Chip size="small" variant="outlined" label={rotulo} color={cor} />;
 }
 
-function Linha({ rotulo, valor, destaque }) {
+function Linha({ rotulo, valor, destaque, acao }) {
   return (
     <Box className="flex justify-between gap-16" sx={{ py: 0.5 }}>
       <Typography variant="body2" color={destaque ? 'text.primary' : 'text.secondary'}>
         {rotulo}
       </Typography>
-      <Typography variant="body2" className={destaque ? 'font-semibold' : ''}>
-        {valor}
-      </Typography>
+      <Box className="flex items-center gap-8">
+        <Typography variant="body2" className={destaque ? 'font-semibold' : ''}>
+          {valor}
+        </Typography>
+        {acao}
+      </Box>
     </Box>
   );
 }
 
-function CartaoConta({ cartao }) {
+function CartaoConta({ cartao, onDetalhar }) {
   return (
     <Card sx={{ p: 3, height: '100%' }}>
       <Box className="flex items-center justify-between gap-8" sx={{ mb: 1 }}>
@@ -72,7 +79,19 @@ function CartaoConta({ cartao }) {
         </Typography>
         {cartao.transferencia && <ChipSituacao situacao={cartao.transferencia.situacao} />}
       </Box>
-      <Linha rotulo="Necessário no ciclo" valor={formatCentavos(cartao.necessario)} />
+      <Linha
+        rotulo="Necessário no ciclo"
+        valor={formatCentavos(cartao.necessario)}
+        acao={
+          <Button
+            size="small"
+            sx={{ minWidth: 0, p: 0, textTransform: 'none', textDecoration: 'underline' }}
+            onClick={() => onDetalhar(cartao)}
+          >
+            Detalhar
+          </Button>
+        }
+      />
       <Linha rotulo="Já transferido" valor={formatCentavos(cartao.jaTransferido)} />
       <Linha
         rotulo="Pendência de ciclos anteriores"
@@ -97,7 +116,7 @@ function DialogAprovar({ preparo, onClose, onConfirmar, enviando }) {
   const resumo = resumoDoPreparo(preparo);
   return (
     <Dialog open onClose={enviando ? undefined : onClose} fullWidth maxWidth="xs">
-      <DialogTitle>Aprovar e enviar a transferência?</DialogTitle>
+      <DialogTitle>Gerar e enviar a remessa da transferência?</DialogTitle>
       <DialogContent>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
           O arquivo vai para o banco agora e não pode ser desfeito por aqui. Pagamento em{' '}
@@ -112,8 +131,195 @@ function DialogAprovar({ preparo, onClose, onConfirmar, enviando }) {
           Cancelar
         </Button>
         <Button variant="contained" color="secondary" onClick={onConfirmar} disabled={enviando}>
-          {enviando ? 'Enviando…' : 'Aprovar e enviar'}
+          {enviando ? 'Gerando...' : 'Gerar Remessa'}
         </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+function DialogLimpar({ onClose, onConfirmar, limpando }) {
+  return (
+    <Dialog open onClose={limpando ? undefined : onClose} fullWidth maxWidth="xs">
+      <DialogTitle>Limpar Preparo Atual</DialogTitle>
+      <DialogContent>
+        <Typography>
+          Tem certeza que deseja limpar o preparo atual? Ele fica cancelado no histórico, nada vai
+          ao banco, e o ciclo pode ser preparado de novo depois.
+        </Typography>
+      </DialogContent>
+      <DialogActions sx={{ display: 'flex', px: 3, pb: 2 }}>
+        <Button onClick={onClose} disabled={limpando}>
+          Cancelar
+        </Button>
+        <Button variant="contained" color="error" onClick={onConfirmar} disabled={limpando}>
+          {limpando ? 'Limpando...' : 'Limpar Preparo'}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+function TabelaBilhetagem({ linhas, total }) {
+  return (
+    <Table size="small" aria-label="Detalhamento da Bilhetagem">
+      <TableHead>
+        <TableRow>
+          <TableCell>Consórcio / modal</TableCell>
+          <TableCell align="right">Valor</TableCell>
+          <TableCell>Descontos aplicados</TableCell>
+          <TableCell align="right">Vai para a conta</TableCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {linhas.length === 0 && (
+          <TableRow>
+            <TableCell colSpan={4} align="center">
+              Nenhum valor no ciclo.
+            </TableCell>
+          </TableRow>
+        )}
+        {linhas.map((l) => (
+          <TableRow key={l.chave} hover>
+            <TableCell>
+              {l.nome}
+              <Typography variant="caption" color="text.secondary" component="div">
+                {l.tipo}
+                {l.foraDaRemessa ? ' · fora da remessa' : ''}
+              </Typography>
+            </TableCell>
+            <TableCell align="right">{formatCentavos(l.bruto)}</TableCell>
+            <TableCell>
+              {l.descontos.length === 0
+                ? '—'
+                : l.descontos.map((d) => (
+                    <Typography variant="body2" key={d.descontoId}>
+                      {d.descritivo}: −{formatCentavos(d.valor)}
+                    </Typography>
+                  ))}
+            </TableCell>
+            <TableCell align="right" className="font-semibold">
+              {formatCentavos(l.valor)}
+            </TableCell>
+          </TableRow>
+        ))}
+        <TableRow>
+          <TableCell colSpan={3} className="font-semibold">
+            Total necessário
+          </TableCell>
+          <TableCell align="right" className="font-semibold">
+            {formatCentavos(total)}
+          </TableCell>
+        </TableRow>
+      </TableBody>
+    </Table>
+  );
+}
+
+function TabelaRotativo({ linhas, total }) {
+  return (
+    <Table size="small" aria-label="Detalhamento do Rotativo">
+      <TableHead>
+        <TableRow>
+          <TableCell>Dia da ordem</TableCell>
+          <TableCell align="right">Guardadores</TableCell>
+          <TableCell align="right">Vai para a conta</TableCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {linhas.length === 0 && (
+          <TableRow>
+            <TableCell colSpan={3} align="center">
+              Nenhuma ordem de guardador no ciclo.
+            </TableCell>
+          </TableRow>
+        )}
+        {linhas.map((l) => (
+          <TableRow key={l.chave} hover>
+            <TableCell>{formatData(l.data)}</TableCell>
+            <TableCell align="right">{l.guardadores}</TableCell>
+            <TableCell align="right" className="font-semibold">
+              {formatCentavos(l.valor)}
+            </TableCell>
+          </TableRow>
+        ))}
+        <TableRow>
+          <TableCell colSpan={2} className="font-semibold">
+            Total necessário
+          </TableCell>
+          <TableCell align="right" className="font-semibold">
+            {formatCentavos(total)}
+          </TableCell>
+        </TableRow>
+      </TableBody>
+    </Table>
+  );
+}
+
+/** Diálogo do link "Detalhar": o que soma o "Necessário no ciclo" de uma conta. */
+function DialogDetalhamento({ cartao, dia, onClose, falhou }) {
+  const [detalhamento, setDetalhamento] = useState(null);
+  const [carregando, setCarregando] = useState(true);
+
+  useEffect(() => {
+    let ativo = true;
+    setCarregando(true);
+    api
+      .get(`${BASE}/detalhamento`, {
+        headers: authHeaders(),
+        params: { data: dia },
+      })
+      .then(({ data }) => ativo && setDetalhamento(data))
+      .catch((error) => ativo && falhou(error, 'Não foi possível carregar o detalhamento.'))
+      .finally(() => ativo && setCarregando(false));
+    return () => {
+      ativo = false;
+    };
+  }, [dia, falhou]);
+
+  const { linhas, total, confere } = linhasDoDetalhamento(detalhamento, cartao.conta);
+  const Tabela = cartao.conta === 'bilhetagem' ? TabelaBilhetagem : TabelaRotativo;
+
+  return (
+    <Dialog open onClose={onClose} fullWidth maxWidth="md">
+      <DialogTitle>Necessário no ciclo · {cartao.rotulo}</DialogTitle>
+      <DialogContent>
+        {detalhamento && (
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            Ciclo de {formatData(detalhamento.ciclo.dataInicio)} a{' '}
+            {formatData(detalhamento.ciclo.dataFim)}.{' '}
+            {cartao.conta === 'bilhetagem'
+              ? 'Cada consórcio e modal pago pela conta Bilhetagem, já com os descontos aplicados.'
+              : 'Ordens dos guardadores pagos pela conta Rotativo, somadas por dia.'}
+          </Typography>
+        )}
+        {carregando && (
+          <Box className="flex items-center justify-center" sx={{ py: 4 }}>
+            <CircularProgress aria-label="Carregando" />
+          </Box>
+        )}
+        {!carregando && detalhamento && (
+          <>
+            {!confere && (
+              <Alert severity="warning" sx={{ mb: 2 }}>
+                As linhas não somam o total; os valores mudaram desde a consulta. Feche e abra de
+                novo.
+              </Alert>
+            )}
+            {detalhamento[cartao.conta]?.necessario !== cartao.necessario && (
+              <Alert severity="info" sx={{ mb: 2 }}>
+                O total mudou desde que a tela foi carregada ({formatCentavos(cartao.necessario)}).
+                Troque o dia do ciclo ou recarregue a página para atualizar os cartões.
+              </Alert>
+            )}
+            <TableContainer>
+              <Tabela linhas={linhas} total={total} />
+            </TableContainer>
+          </>
+        )}
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2 }}>
+        <Button onClick={onClose}>Fechar</Button>
       </DialogActions>
     </Dialog>
   );
@@ -206,11 +412,18 @@ export default function PagamentoTransferenciaArrecadacaoApp() {
   const [falhaAoCarregar, setFalhaAoCarregar] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [aprovando, setAprovando] = useState(false);
+  const [limpando, setLimpando] = useState(false);
+  const [detalhando, setDetalhando] = useState(null);
   const [diferencas, setDiferencas] = useState([]);
 
   const falhou = useCallback(
     (error, padrao) =>
-      dispatch(showMessage({ message: mensagemDeErro(error, padrao), variant: 'error' })),
+      dispatch(
+        showMessage({
+          message: mensagemDeErro(error, padrao),
+          variant: 'error',
+        })
+      ),
     [dispatch]
   );
 
@@ -219,7 +432,10 @@ export default function PagamentoTransferenciaArrecadacaoApp() {
       setCarregando(true);
       setFalhaAoCarregar(false);
       return Promise.all([
-        api.get(BASE, { headers: authHeaders(), params: dia ? { data: dia } : {} }),
+        api.get(BASE, {
+          headers: authHeaders(),
+          params: dia ? { data: dia } : {},
+        }),
         api.get(`${BASE}/historico`, { headers: authHeaders() }),
       ])
         .then(([atual, lista]) => {
@@ -240,7 +456,9 @@ export default function PagamentoTransferenciaArrecadacaoApp() {
     carregar(data);
   }, [carregar, data]);
 
+  // O campo devolve '' enquanto a data está incompleta: só uma data inteira troca o ciclo e recarrega.
   const escolherData = (dia) => {
+    if (!dataCompleta(dia)) return;
     setData(dia);
     setSearchParams(dia ? { data: dia } : {});
   };
@@ -263,13 +481,35 @@ export default function PagamentoTransferenciaArrecadacaoApp() {
     }
   };
 
+  const limpar = async () => {
+    setOcupado(true);
+    setDiferencas([]);
+    try {
+      await api.post(`${BASE}/preparos/${consulta.preparo.id}/limpar`, null, {
+        headers: authHeaders(),
+      });
+      dispatch(showMessage({ message: 'Preparo limpo.', variant: 'success' }));
+    } catch (error) {
+      falhou(error, 'Não foi possível limpar o preparo.');
+    } finally {
+      setLimpando(false);
+      setOcupado(false);
+      carregar(data);
+    }
+  };
+
   const aprovar = async () => {
     setOcupado(true);
     try {
       await api.post(`${BASE}/preparos/${consulta.preparo.id}/aprovar`, null, {
         headers: authHeaders(),
       });
-      dispatch(showMessage({ message: 'Transferência enviada ao banco.', variant: 'success' }));
+      dispatch(
+        showMessage({
+          message: 'Transferência enviada ao banco.',
+          variant: 'success',
+        })
+      );
     } catch (error) {
       setDiferencas(linhasDeDiferenca(error));
       falhou(error, 'Não foi possível enviar a transferência.');
@@ -295,57 +535,79 @@ export default function PagamentoTransferenciaArrecadacaoApp() {
         </Typography>
       </Box>
 
-      <Card sx={{ p: 3, mb: 3 }}>
-        <Box className="flex flex-wrap items-center justify-between gap-16">
-          <Box>
-            {consulta && (
-              <>
-                <Typography variant="h6" className="font-semibold">
-                  Pagamento de {formatData(consulta.ciclo.dataPagamento)}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Ciclo de {formatData(consulta.ciclo.dataInicio)} a{' '}
-                  {formatData(consulta.ciclo.dataFim)}
-                </Typography>
-              </>
-            )}
+      <Paper className="p-24 rounded-2xl" sx={{ mb: 3 }}>
+        <Typography className="font-semibold text-lg mb-16">Preparar Pagamentos</Typography>
+        {consulta && (
+          <Box sx={{ mb: 2 }}>
+            <Typography variant="h6" className="font-semibold">
+              Pagamento de {formatData(consulta.ciclo.dataPagamento)}
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              Ciclo de {formatData(consulta.ciclo.dataInicio)} a{' '}
+              {formatData(consulta.ciclo.dataFim)}
+            </Typography>
           </Box>
-          <Box className="flex flex-wrap items-center gap-8">
-            <TextField
-              type="date"
-              size="small"
-              label="Dia do ciclo"
-              InputLabelProps={{ shrink: true }}
-              value={data}
-              onChange={(e) => escolherData(e.target.value)}
-              disabled={carregando || ocupado}
-            />
-            <Button
-              startIcon={<RefreshIcon />}
-              disabled={carregando || ocupado}
-              onClick={() => carregar(data)}
-            >
-              Atualizar
-            </Button>
-            <Button
-              variant="contained"
-              color="secondary"
-              disabled={!consulta || carregando || ocupado || !temValorAPreparar(consulta)}
-              onClick={preparar}
-            >
-              {preparo?.situacao === 'aguardandoAprovacao' ? 'Preparar de novo' : 'Preparar'}
-            </Button>
-            {podeAprovarPreparo(preparo, user?.role?.name) && (
-              <Button
-                variant="contained"
-                color="primary"
-                disabled={carregando || ocupado}
-                onClick={() => setAprovando(true)}
-              >
-                Aprovar e enviar
-              </Button>
-            )}
-          </Box>
+        )}
+        <Box className="flex items-center gap-16 flex-wrap">
+          <TextField
+            type="date"
+            size="small"
+            label="Dia do ciclo"
+            InputLabelProps={{ shrink: true }}
+            value={data}
+            onChange={(e) => escolherData(e.target.value)}
+            disabled={ocupado}
+            helperText={carregando ? 'Atualizando...' : ' '}
+          />
+          <Button
+            variant="contained"
+            color="secondary"
+            disabled={!consulta || carregando || ocupado || !temValorAPreparar(consulta)}
+            onClick={preparar}
+            startIcon={
+              ocupado && !limpando && !aprovando ? (
+                <CircularProgress size={16} color="inherit" />
+              ) : null
+            }
+          >
+            {preparo?.situacao === 'aguardandoAprovacao'
+              ? 'Preparar de Novo'
+              : 'Preparar Pagamentos'}
+          </Button>
+          <Button
+            variant="outlined"
+            color="error"
+            startIcon={<DeleteSweepIcon />}
+            disabled={carregando || ocupado || !podeLimparPreparo(preparo)}
+            onClick={() => setLimpando(true)}
+          >
+            Limpar Preparo
+          </Button>
+          <Button
+            variant="contained"
+            startIcon={<DescriptionIcon />}
+            disabled={carregando || ocupado || !podeAprovarPreparo(preparo, user?.role?.name)}
+            title={
+              podeLimparPreparo(preparo) && !podeAprovarPreparo(preparo, user?.role?.name)
+                ? 'Só Admin Master ou Admin Master TI geram a remessa.'
+                : undefined
+            }
+            onClick={() => setAprovando(true)}
+          >
+            Gerar Remessa
+          </Button>
+          <a
+            href="https://www.accesstage.com.br/infotrack/login.do"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              color: 'blue',
+              backgroundColor: 'transparent',
+              textDecoration: 'underline',
+            }}
+          >
+            Acompanhe o envio do remessa na Accesstage
+          </a>
         </Box>
         {preparo && (
           <Box className="flex flex-wrap items-center gap-8" sx={{ mt: 2 }}>
@@ -360,7 +622,7 @@ export default function PagamentoTransferenciaArrecadacaoApp() {
             </Typography>
           </Box>
         )}
-      </Card>
+      </Paper>
 
       {diferencas.length > 0 && (
         <Alert severity="warning" sx={{ mb: 3 }} onClose={() => setDiferencas([])}>
@@ -391,13 +653,26 @@ export default function PagamentoTransferenciaArrecadacaoApp() {
         <Grid container spacing={3} sx={{ mb: 3 }}>
           {cartoes.map((cartao) => (
             <Grid item xs={12} md={6} key={cartao.conta}>
-              <CartaoConta cartao={cartao} />
+              <CartaoConta cartao={cartao} onDetalhar={setDetalhando} />
             </Grid>
           ))}
         </Grid>
       )}
 
       <Historico preparos={historico} />
+
+      {limpando && preparo && (
+        <DialogLimpar onClose={() => setLimpando(false)} onConfirmar={limpar} limpando={ocupado} />
+      )}
+
+      {detalhando && consulta && (
+        <DialogDetalhamento
+          cartao={detalhando}
+          dia={data || consulta.ciclo.dataInicio}
+          onClose={() => setDetalhando(null)}
+          falhou={falhou}
+        />
+      )}
 
       {aprovando && preparo && (
         <DialogAprovar

@@ -1,10 +1,13 @@
 import {
   SITUACOES_TRANSFERENCIA,
   cartoesDasContas,
+  dataCompleta,
   formatCentavos,
+  linhasDoDetalhamento,
   linhasDeDiferenca,
   podeAprovar,
   podeAprovarPreparo,
+  podeLimparPreparo,
   resumoDoPreparo,
   rotuloSituacao,
   temValorAPreparar,
@@ -197,6 +200,119 @@ describe('formatação e histórico', () => {
       rotativo: null,
       total: 0,
       ocorrencias: '',
+    });
+  });
+});
+
+describe('podeLimparPreparo e dataCompleta', () => {
+  it('só limpa o preparo que espera aprovação', () => {
+    expect(podeLimparPreparo({ situacao: 'aguardandoAprovacao' })).toBe(true);
+    ['enviando', 'enviado', 'erroEnvio', 'efetivado', 'cancelado'].forEach((situacao) =>
+      expect(podeLimparPreparo({ situacao })).toBe(false)
+    );
+    expect(podeLimparPreparo(null)).toBe(false);
+  });
+
+  it('só aceita uma data inteira', () => {
+    expect(dataCompleta('2026-12-20')).toBe(true);
+    expect(dataCompleta('')).toBe(false);
+    expect(dataCompleta(undefined)).toBe(false);
+    expect(dataCompleta('0002-12-2')).toBe(false);
+  });
+});
+
+describe('linhasDoDetalhamento', () => {
+  const DETALHAMENTO = {
+    ciclo: CONSULTA.ciclo,
+    bilhetagem: {
+      necessario: 145050,
+      grupos: [
+        {
+          grupo: 'Internorte',
+          tipo: 'consorcio',
+          total: 100025,
+          retido: 10000,
+          foraDaRemessa: false,
+          descontos: [
+            { descontoId: 9, descritivo: 'Acordo', valor: 10000 },
+            { descontoId: 10, descritivo: 'Sem ordens', valor: null },
+          ],
+          necessario: 90025,
+        },
+        {
+          grupo: 'VLT',
+          tipo: 'modal',
+          total: 55025,
+          retido: 0,
+          descontos: [],
+          necessario: 55025,
+        },
+      ],
+    },
+    rotativo: {
+      necessario: 1501,
+      dias: [
+        { data: '2026-12-18', guardadores: 2, centavos: 1000 },
+        { data: '2026-12-19', guardadores: 1, centavos: 501 },
+      ],
+    },
+  };
+
+  it('lista cada consórcio e modal da Bilhetagem com o desconto aplicado e confere com o total', () => {
+    const { linhas, total, confere } = linhasDoDetalhamento(DETALHAMENTO, 'bilhetagem');
+    expect(total).toBe(145050);
+    expect(confere).toBe(true);
+    expect(linhas).toEqual([
+      expect.objectContaining({
+        nome: 'Internorte',
+        tipo: 'Consórcio',
+        bruto: 100025,
+        desconto: 10000,
+        valor: 90025,
+        descontos: [expect.objectContaining({ descritivo: 'Acordo', valor: 10000 })],
+      }),
+      expect.objectContaining({
+        nome: 'VLT',
+        tipo: 'Modal',
+        desconto: 0,
+        valor: 55025,
+        descontos: [],
+      }),
+    ]);
+  });
+
+  it('lista cada dia do Rotativo com os guardadores', () => {
+    const { linhas, confere } = linhasDoDetalhamento(DETALHAMENTO, 'rotativo');
+    expect(confere).toBe(true);
+    expect(linhas).toEqual([
+      expect.objectContaining({
+        data: '2026-12-18',
+        guardadores: 2,
+        valor: 1000,
+      }),
+      expect.objectContaining({
+        data: '2026-12-19',
+        guardadores: 1,
+        valor: 501,
+      }),
+    ]);
+  });
+
+  it('avisa quando as linhas não somam o total', () => {
+    const torto = {
+      rotativo: {
+        necessario: 2000,
+        dias: [{ data: '2026-12-18', guardadores: 1, centavos: 1000 }],
+      },
+    };
+    expect(linhasDoDetalhamento(torto, 'rotativo').confere).toBe(false);
+  });
+
+  it('sem resposta dá lista vazia', () => {
+    expect(linhasDoDetalhamento(null, 'bilhetagem')).toEqual({
+      linhas: [],
+      total: 0,
+      confere: true,
     });
   });
 });
