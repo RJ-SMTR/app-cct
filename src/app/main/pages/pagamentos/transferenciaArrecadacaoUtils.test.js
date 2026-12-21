@@ -169,6 +169,25 @@ describe('cartoesDasContas (ARR-38)', () => {
     expect(cartoesDasContas(null)).toHaveLength(2);
   });
 
+  it('não mostra no cartão um preparo cancelado', () => {
+    const cancelado = {
+      ...CONSULTA,
+      preparo: {
+        ...CONSULTA.preparo,
+        situacao: 'cancelado',
+        transferencias: CONSULTA.preparo.transferencias.map((tr) => ({
+          ...tr,
+          situacao: 'cancelado',
+        })),
+      },
+    };
+    expect(cartoesDasContas(cancelado).map((c) => c.transferencia)).toEqual([null, null]);
+    expect(cartoesDasContas(cancelado)[0]).toMatchObject({
+      necessario: 150000,
+      aTransferir: 102500,
+    });
+  });
+
   it('só deixa preparar com valor a transferir', () => {
     expect(temValorAPreparar(CONSULTA)).toBe(true);
     expect(temValorAPreparar({ contas: { rotativo: { aTransferir: 0 } } })).toBe(false);
