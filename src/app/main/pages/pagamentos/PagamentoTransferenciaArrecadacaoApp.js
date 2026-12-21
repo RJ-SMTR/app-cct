@@ -557,8 +557,11 @@ export default function PagamentoTransferenciaArrecadacaoApp() {
             value={data}
             onChange={(e) => escolherData(e.target.value)}
             disabled={ocupado}
-            helperText={carregando ? 'Atualizando...' : ' '}
           />
+          {/* Espaço fixo para o indicador, para os botões não pularem ao recarregar. */}
+          <Box className="flex items-center" sx={{ width: 20, ml: -1 }}>
+            {carregando && <CircularProgress size={16} aria-label="Atualizando" />}
+          </Box>
           <Button
             variant="contained"
             color="secondary"
