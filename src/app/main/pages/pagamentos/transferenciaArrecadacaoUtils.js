@@ -83,3 +83,48 @@ export const resumoDoPreparo = (preparo) => {
       .join(' · '),
   };
 };
+
+/** "Limpar preparo" só vale para o preparo que ainda espera aprovação (a API recusa os outros com 409). */
+export const podeLimparPreparo = (preparo) => preparo?.situacao === 'aguardandoAprovacao';
+
+/** O campo de data devolve '' enquanto a data está incompleta; só uma data inteira troca o ciclo. */
+export const dataCompleta = (valor) => /^\d{4}-\d{2}-\d{2}$/.test(valor || '');
+
+const ROTULO_TIPO_GRUPO = {
+  consorcio: 'Consórcio',
+  modal: 'Modal',
+  outro: 'Outro',
+};
+
+/**
+ * Linhas do detalhamento do "Necessário no ciclo" de uma conta, em centavos, e se elas somam o total do cartão.
+ * Bilhetagem: um consórcio ou modal por linha, com os descontos aplicados; Rotativo: um dia por linha.
+ */
+export const linhasDoDetalhamento = (detalhamento, conta) => {
+  const daConta = detalhamento?.[conta];
+  if (!daConta) return { linhas: [], total: 0, confere: true };
+  const linhas =
+    conta === 'bilhetagem'
+      ? (daConta.grupos || []).map((g) => ({
+          chave: g.grupo,
+          nome: g.grupo,
+          tipo: ROTULO_TIPO_GRUPO[g.tipo] || g.tipo,
+          bruto: g.total,
+          desconto: g.retido,
+          descontos: (g.descontos || []).filter((d) => d.valor !== null && d.valor !== 0),
+          foraDaRemessa: Boolean(g.foraDaRemessa),
+          valor: g.necessario,
+        }))
+      : (daConta.dias || []).map((d) => ({
+          chave: d.data,
+          data: d.data,
+          guardadores: d.guardadores,
+          valor: d.centavos,
+        }));
+  const soma = linhas.reduce((s, l) => s + Number(l.valor || 0), 0);
+  return {
+    linhas,
+    total: daConta.necessario ?? 0,
+    confere: soma === (daConta.necessario ?? 0),
+  };
+};
