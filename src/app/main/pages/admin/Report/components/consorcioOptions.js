@@ -2,6 +2,7 @@ const BASE_REPORT_CONSORCIOS = [
   { label: "Todos", value: "Todos" },
   { label: "Internorte", value: "Internorte" },
   { label: "Intersul", value: "Intersul" },
+  { label: "JAE", value: "JAE" },
   { label: "MobiRio", value: "MobiRio" },
   { label: "MOBI-Rio BUM", value: "MOBI-Rio BUM" },
   { label: "Santa Cruz", value: "Santa Cruz" },

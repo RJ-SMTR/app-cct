@@ -11,7 +11,7 @@ export const CONTAS = ['bilhetagem', 'rotativo', 'cett'];
 // Mesmos grupos que a API devolve no resumo (GRUPOS_POR_CONTA); alimentam o filtro múltiplo do detalhe.
 const MODAIS = ['STPC', 'STPL', 'TEC'];
 export const GRUPOS_POR_CONTA = {
-  bilhetagem: ['GTU', 'Intersul', 'Internorte', 'MobiRio', 'Santa Cruz', 'Transcarioca', 'TUSE', 'VLT', ...MODAIS],
+  bilhetagem: ['GTU', 'Intersul', 'Internorte', 'JAE', 'MobiRio', 'Santa Cruz', 'Transcarioca', 'TUSE', 'VLT', ...MODAIS],
   rotativo: ['Guardador'],
   cett: [...MODAIS, 'Pagamento único'],
 };
