@@ -4,6 +4,16 @@ import {
 } from "./consorcioOptions";
 
 describe("consorcioOptions", () => {
+  it("JAE-14 includes JAE in the shared report consortium options", () => {
+    const options = buildReportConsorcioOptions();
+
+    expect(options).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ label: "JAE", value: "JAE" }),
+      ]),
+    );
+  });
+
   it("includes TUSE in the shared report consortium options", () => {
     const options = buildReportConsorcioOptions();
 
