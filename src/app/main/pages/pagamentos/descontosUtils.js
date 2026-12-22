@@ -1,15 +1,17 @@
 import { formatBRL, formatData } from '../auditoria/auditoriaUtils';
 
-/** Consórcios pagos pela conta Bilhetagem; modais e gratuidade não têm desconto. */
+/** Consórcios pagos pela conta Bilhetagem, mais JAE e Metrô; modais e gratuidade não têm desconto. */
 export const CONSORCIOS_DESCONTO = [
   'GTU',
   'Intersul',
   'Internorte',
+  'JAE',
   'MobiRio',
   'Santa Cruz',
   'Transcarioca',
   'TUSE',
   'VLT',
+  'Metrô',
 ];
 /** O banco debita à parte só uma parte do pagamento da Intersul. */
 export const CONSORCIO_COM_DEBITO_A_PARTE = 'Intersul';

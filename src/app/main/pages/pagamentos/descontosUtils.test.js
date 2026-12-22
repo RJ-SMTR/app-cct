@@ -82,16 +82,18 @@ describe('ciclo de pagamento', () => {
 });
 
 describe('textos da lista', () => {
-  it('a lista tem os oito consórcios da conta Bilhetagem', () => {
+  it('a lista tem os consórcios da conta Bilhetagem, o JAE e o Metrô', () => {
     expect(CONSORCIOS_DESCONTO).toEqual([
       'GTU',
       'Intersul',
       'Internorte',
+      'JAE',
       'MobiRio',
       'Santa Cruz',
       'Transcarioca',
       'TUSE',
       'VLT',
+      'Metrô',
     ]);
   });
 
