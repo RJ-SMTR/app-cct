@@ -850,7 +850,7 @@ export default function PagamentoRemessaPage({
             </Button>
           )}
           <a
-            href="https://www.accesstage.com.br/infotrack/login.do"
+            href="https://www.accesstage.com.br/infotrack/"
             target="_blank"
             rel="noopener noreferrer"
             style={{ color: 'blue', backgroundColor: 'transparent', textDecoration: 'underline' }}

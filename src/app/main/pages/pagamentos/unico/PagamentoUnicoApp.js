@@ -168,7 +168,7 @@ export default function PagamentoUnicoApp() {
           <Button variant="contained" startIcon={<DescriptionIcon />} disabled={Boolean(ocupado) || preparados.length === 0} onClick={gerar}>
             Gerar Remessa
           </Button>
-          <a href="https://www.accesstage.com.br/infotrack/login.do" target="_blank" rel="noopener noreferrer" style={{ color: 'blue', textDecoration: 'underline' }}>
+          <a href="https://www.accesstage.com.br/infotrack/" target="_blank" rel="noopener noreferrer" style={{ color: 'blue', textDecoration: 'underline' }}>
             Acompanhe o envio do remessa na Accesstage
           </a>
         </Box>
