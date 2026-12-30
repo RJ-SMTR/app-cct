@@ -226,7 +226,7 @@ function QuadroConta({ conta, metrica, periodo, onAbrirDetalhe, onAbrirPendencia
                 {pendencia && (
                   <TableRow hover sx={{ cursor: 'pointer' }} onClick={() => onAbrirPendencia(conta.conta)}>
                     <TableCell sx={{ color: '#ed6c02', fontWeight: 500 }}>Não Enviado</TableCell>
-                    <TableCell>Pendência Cadastro</TableCell>
+                    <TableCell>PENDÊNCIA DE CADASTRO</TableCell>
                     <TableCell align="right">{formatQtd(pendencia.qtd)}</TableCell>
                     <TableCell align="right">{formatBRL(pendencia.valor)}</TableCell>
                   </TableRow>

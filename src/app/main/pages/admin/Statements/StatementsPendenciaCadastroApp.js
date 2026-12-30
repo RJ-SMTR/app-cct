@@ -59,10 +59,12 @@ export default function StatementsPendenciaCadastroApp() {
           Voltar
         </Button>
         <Typography variant="h5" className="font-semibold" sx={{ mt: 1 }}>
-          Não Enviado: Pendência Cadastro
+          Não Enviado: PENDÊNCIA DE CADASTRO
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          {NOME_CONTA[conta] || conta} · ordens capturadas de {formatData(dataInicio)} a {formatData(dataFim)}
+          {NOME_CONTA[conta] || conta}
+          {dados?.cicloInicio && ` · ordens capturadas de ${formatData(dados.cicloInicio)} a ${formatData(dados.cicloFim)}`}
+          {dados && !dados.cicloInicio && ' · o período não tem terça nem sexta de pagamento'}
           {dados && ` · ${formatQtd(dados.total)} ordem(ns) · ${formatBRL(dados.valorTotal)}`}
         </Typography>
 
