@@ -21,6 +21,12 @@ const columns = [
     width: 160,
     valueFormatter: (params) => formatter.format(params.value ?? 0),
   },
+  {
+    field: 'valorGratuidade',
+    headerName: 'Valor Gratuidade',
+    width: 180,
+    valueFormatter: (params) => formatter.format(params.value ?? 0),
+  },
 ];
 
 const textFilters = [
