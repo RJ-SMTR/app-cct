@@ -75,11 +75,12 @@ function Indicador({ titulo, valor, detalhe, cor, onClick }) {
   );
 }
 
-function QuadroConta({ conta, metrica, periodo, onAbrirDetalhe }) {
+function QuadroConta({ conta, metrica, periodo, onAbrirDetalhe, onAbrirPendencia }) {
   const dias = useMemo(() => montarGraficoDias(conta), [conta]);
   const roscaEntradas = useMemo(() => montarGraficoHistoricos(conta, 'C', metrica), [conta, metrica]);
   const roscaSaidas = useMemo(() => montarGraficoHistoricos(conta, 'D', metrica), [conta, metrica]);
-  const vazio = conta.entradas.qtd === 0 && conta.saidas.qtd === 0;
+  const pendencia = conta.pendenciaCadastro?.qtd > 0 ? conta.pendenciaCadastro : null;
+  const vazio = conta.entradas.qtd === 0 && conta.saidas.qtd === 0 && !pendencia;
 
   const opcoesDias = {
     chart: {
@@ -222,6 +223,14 @@ function QuadroConta({ conta, metrica, periodo, onAbrirDetalhe }) {
                     <TableCell align="right">{formatBRL(h.valor)}</TableCell>
                   </TableRow>
                 ))}
+                {pendencia && (
+                  <TableRow hover sx={{ cursor: 'pointer' }} onClick={() => onAbrirPendencia(conta.conta)}>
+                    <TableCell sx={{ color: '#ed6c02', fontWeight: 500 }}>Não Enviado</TableCell>
+                    <TableCell>Pendência Cadastro</TableCell>
+                    <TableCell align="right">{formatQtd(pendencia.qtd)}</TableCell>
+                    <TableCell align="right">{formatBRL(pendencia.valor)}</TableCell>
+                  </TableRow>
+                )}
               </TableBody>
             </Table>
           </Box>
@@ -277,6 +286,11 @@ export default function StatementsApp() {
     navigate(montarUrlDetalhe({ ...filtro, ...intervalo }));
   };
 
+  const abrirPendencia = (conta) => {
+    const params = new URLSearchParams({ conta, dataInicio: dados.dataInicio, dataFim: dados.dataFim });
+    navigate(`/extrato-contas/pendencia-cadastro?${params}`);
+  };
+
   // A Conta Rotativo não é exibida. "Outras contas" só aparece se houver lançamento (contas fora do cadastro conhecido).
   const contas = (dados?.contas ?? []).filter((c) => c.conta !== 'rotativo' && (c.conta !== 'outras' || c.entradas.qtd + c.saidas.qtd > 0));
 
@@ -310,7 +324,7 @@ export default function StatementsApp() {
 
       {!carregando && !dados && <Alert severity="warning">Sem dados para exibir. Ajuste o período e clique em Atualizar.</Alert>}
 
-      {!carregando && contas.map((conta) => <QuadroConta key={conta.conta} conta={conta} metrica={metrica} periodo={dados} onAbrirDetalhe={abrirDetalhe} />)}
+      {!carregando && contas.map((conta) => <QuadroConta key={conta.conta} conta={conta} metrica={metrica} periodo={dados} onAbrirDetalhe={abrirDetalhe} onAbrirPendencia={abrirPendencia} />)}
     </Box>
   );
 }
