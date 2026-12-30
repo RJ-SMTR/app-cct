@@ -30,6 +30,8 @@ export default function OrdemPagamentoListPage({
   const [rows, setRows] = useState([]);
   const [rowCount, setRowCount] = useState(0);
   const [valorTotal, setValorTotal] = useState(0);
+  // Só as telas cujo endpoint devolve gratuidade mostram o total dela.
+  const [valorTotalGratuidade, setValorTotalGratuidade] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: DEFAULT_PAGE_SIZE });
   const [dateRange, setDateRange] = useState([]);
@@ -58,6 +60,7 @@ export default function OrdemPagamentoListPage({
         setRows(response.data?.data ?? []);
         setRowCount(response.data?.count ?? 0);
         setValorTotal(response.data?.valorTotal ?? 0);
+        setValorTotalGratuidade(response.data?.valorTotalGratuidade ?? null);
       })
       .catch(() => {
         dispatch(showMessage({ message: 'Erro ao carregar as ordens de pagamento.' }));
@@ -140,6 +143,12 @@ export default function OrdemPagamentoListPage({
         <Box className="flex justify-end mt-16">
           <span className="font-bold mr-8">Valor Total:</span>
           <span className="font-bold">{formatter.format(valorTotal)}</span>
+          {valorTotalGratuidade !== null && (
+            <>
+              <span className="font-bold mr-8 ml-32">Total Gratuidade:</span>
+              <span className="font-bold">{formatter.format(valorTotalGratuidade)}</span>
+            </>
+          )}
         </Box>
       </Paper>
     </div>
